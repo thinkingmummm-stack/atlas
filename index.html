@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2036 미래 전망</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning tool for 고1 classroom, clear and lively but calm
+   IDEA a deck of future-forecast cards on a desk: pick a card, write a forecast, get challenged by red counter-cards
+   PICTURE the working thing itself: big card + stance chips; in step 2 a large coral counter-card
+   COLOUR white ground, cobalt #2346d8 field for headers, coral #ff5a3c for counter-cards, ink near-black
+   TYPE IBM Plex Sans KR 700 display + 400 text
+   LAYOUT top cobalt band with title + step bar; one calm column under 760px; cards grid 3/2/1 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#151821,#eef0f6);--mute:light-dark(#5b6170,#a3a9b8);--line:light-dark(#dfe2ea,#2b3142);--panel:light-dark(#f4f6fb,#181c28);--blue:#2346d8;--blue2:light-dark(#e6ebff,#1d2650);--coral:#ff5a3c;--coral2:light-dark(#fff0ec,#3a1d17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.top{position:relative;background:var(--blue);color:#fff;padding:22px max(5vw,16px) 18px}
+.corner{position:absolute;top:10px;right:max(5vw,16px);font-size:13px;font-weight:700;opacity:.85}
+.steps button{font:inherit;font-size:14px;cursor:pointer;min-height:36px;padding:4px 12px;border-radius:99px;border:0;background:rgba(255,255,255,.16);color:#fff}
+.steps button:hover{background:rgba(255,255,255,.3)}
+.steps button.on{background:#fff;color:var(--blue);font-weight:700}
+.steps button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.steps .aibtn{font-weight:700;border:2px solid #fff;background:transparent;margin-left:auto}
+.flash{min-height:20px;margin:8px 0 0;font-size:14px;font-weight:700;color:#fff}
+.aipanel{max-width:860px;margin:16px auto 0;padding:0 max(4vw,16px)}
+.aibox{border:2px solid var(--coral);background:var(--coral2);border-radius:16px;padding:16px 18px}
+.aibox h3{margin:0 0 8px;color:var(--coral)}
+.aibox ol{margin:0;padding-left:22px}
+.aibox li{margin:6px 0}
+.nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.deckwrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.deckwrap:fullscreen{background:#0d0f16;justify-content:center;padding:24px}
+.slide{width:100%;max-width:560px;aspect-ratio:1/1;border-radius:22px;padding:8%;display:flex;flex-direction:column;justify-content:center;gap:14px;overflow:hidden;background:var(--blue);color:#fff}
+.deckwrap:fullscreen .slide{max-width:min(86vh,92vw)}
+.slide small{font-size:clamp(13px,2vw,16px);font-weight:700;opacity:.85}
+.slide .big{margin:0;font-size:clamp(28px,6vw,46px);line-height:1.15;letter-spacing:-.02em}
+.slide p{margin:0;font-size:clamp(16px,2.8vw,22px);line-height:1.5}
+.slide p.t-m{font-size:clamp(15px,2.4vw,19px)}
+.slide p.t-s{font-size:clamp(14px,2vw,16px)}
+.slide ul{margin:0;padding-left:1.1em;font-size:clamp(15px,2.5vw,20px);line-height:1.5}
+.slide li{margin:6px 0}
+.slide .by{opacity:.85;font-size:clamp(14px,2vw,17px)}
+.slide.s1{background:#fff;color:#151821;border:3px solid var(--blue)}
+.slide.s1 small{color:var(--blue)}
+.slide.s2{background:#151821}
+.slide.s3{background:var(--coral)}
+.slide.s3 .cq{font-weight:700}
+.slide.s4{background:#fff;color:#151821;border:3px solid var(--coral)}
+.slide.s4 small{color:var(--coral)}
+.slide.s4 .ask{font-weight:700;color:var(--blue)}
+.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.deckwrap:fullscreen .ctrl{color:#fff}
+.deckwrap:fullscreen .ctrl .btn.ghost{color:#fff;border-color:#fff;background:transparent}
+.who{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px;font-size:14px}
+.who:empty{display:none}
+.who button{font:inherit;font-size:13px;cursor:pointer;min-height:30px;padding:2px 10px;border-radius:99px;border:1.5px solid #fff;background:transparent;color:#fff}
+.g3{display:grid;grid-template-columns:1fr 1fr 2fr;gap:12px}
+@media(max-width:600px){.g3{grid-template-columns:1fr 1fr}.g3>div:last-child{grid-column:1/-1}}
+.pick.mine{border-color:var(--blue);border-width:2.5px}
+.mode{border:1px dashed var(--line);border-radius:10px;padding:8px 12px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.tab{font:inherit;font-size:15px;cursor:pointer;min-height:40px;padding:6px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.tab.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.tab:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--panel);white-space:nowrap;font-weight:700}
+tr:last-child td{border-bottom:0}
+td small{color:var(--mute)}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.b0{background:var(--panel);color:var(--mute)}.b1{background:var(--blue2);color:var(--blue)}.b2{background:var(--coral2);color:var(--coral)}.b3{background:var(--blue);color:#fff}
+.btn.danger{color:var(--coral);border-color:var(--coral)}
+.top h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.top p{margin:6px 0 0;opacity:.9;font-size:15px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.steps span{padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.16);font-size:14px}
+.steps span.on{background:#fff;color:var(--blue);font-weight:700}
+main{max-width:860px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+h2{font-size:24px;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+h3{font-size:18px;margin:22px 0 8px}
+.hint{color:var(--mute);font-size:15px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pick{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:18px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);min-height:150px;transition:transform .15s,border-color .15s}
+.pick:hover,.pick:focus-visible{border-color:var(--blue);transform:translateY(-2px)}
+.pick:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pick b{font-size:13px;color:var(--blue)}
+.pick strong{font-size:19px;line-height:1.3}
+.pick em{font-style:normal;color:var(--mute);font-size:14px}
+.pick small{margin-top:auto;font-size:13px;color:var(--mute)}
+.card{border:1.5px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.card .head{background:var(--blue2);padding:16px 18px}
+.card .head b{color:var(--blue);font-size:14px}
+.card .head h2{margin:2px 0 0}
+.card .body{padding:14px 18px 18px}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:4px 0}
+.fact{color:inherit;text-decoration:underline;text-decoration-color:var(--blue);text-underline-offset:3px}
+.fact:hover{color:var(--blue)}
+.q{font-size:20px;font-weight:700;line-height:1.4;margin:14px 0 4px}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.links a{font-size:14px;color:var(--blue);text-decoration:none;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+.links a:hover{border-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{font:inherit;font-size:16px;cursor:pointer;min-height:44px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.chip:focus-visible,.btn:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+label{display:block;font-weight:500;margin:18px 0 6px}
+label i{font-style:normal;color:var(--coral)}
+textarea,input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.btn{font:inherit;font-weight:700;cursor:pointer;min-height:46px;padding:10px 20px;border-radius:12px;border:0;background:var(--blue);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line);font-weight:500}
+.btn.coral{background:var(--coral)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.stance{display:inline-block;background:var(--blue2);color:var(--blue);font-weight:700;border-radius:99px;padding:4px 12px;font-size:15px}
+.counter{position:relative;margin:18px 0 6px;padding:26px 22px 22px;border-radius:18px;background:var(--coral);color:#fff;box-shadow:0 10px 0 -4px color-mix(in srgb,var(--coral) 45%,transparent)}
+.counter .tag{font-size:14px;font-weight:700;opacity:.9}
+.counter p{margin:8px 0 0;font-size:clamp(18px,2.6vw,21px);line-height:1.55;font-weight:500}
+.deck{display:flex;gap:6px;margin-top:10px}
+.deck i{width:28px;height:6px;border-radius:3px;background:var(--line)}
+.deck i.done{background:var(--coral)}
+.log{border-left:4px solid var(--coral);background:var(--coral2);border-radius:0 12px 12px 0;padding:10px 14px;margin:10px 0;font-size:15px}
+.log b{display:block}
+pre{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;font:15px/1.7 "IBM Plex Sans KR",sans-serif;margin:0}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.toast{min-height:22px;color:var(--blue);font-weight:700;font-size:15px}
+details{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:10px 0}
+summary{cursor:pointer;font-weight:700}
+.tlist p{margin:6px 0;font-size:15px}
+.foot{margin-top:28px;font-size:14px}
+.foot button{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.pick{transition:none}.pick:hover{transform:none}}
+@media(max-width:600px){.top{padding-top:18px}.q{font-size:18px}.counter{padding:20px 16px 18px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="corner">‘지리’는 통합사회</span>
+  <h1>2036 미래 전망</h1>
+  <div class="steps" id="steps"></div>
+  <div class="who" id="who"></div>
+  <p class="flash" id="flash" role="status"></p>
+</header>
+<section class="aipanel" id="aipanel" hidden></section>
+<main id="app"></main>
+<script>
+{
+const CARDS=[
+{id:1,title:"AI와 일자리",area:"과학기술·경제",facts:[["2030년까지 일자리 9,200만 개가 사라지고 1억 7,000만 개가 새로 생길 전망 (세계경제포럼, 2025)", "https://www.cio.com/article/3801202/%EC%A0%84-%EC%84%B8%EA%B3%84-%EA%B8%B0%EC%97%85-41-ai-%EB%8F%84%EC%9E%85%EC%9C%BC%EB%A1%9C-%EC%9D%B8%EB%A0%A5-%EA%B0%90%EC%B6%95-%EA%B3%84%ED%9A%8D-%EC%84%B8%EA%B3%84%EA%B2%BD.html"], ["기업의 41%가 5년 안에 AI 자동화로 인력 감축 계획", "https://www.cio.com/article/3801202/%EC%A0%84-%EC%84%B8%EA%B3%84-%EA%B8%B0%EC%97%85-41-ai-%EB%8F%84%EC%9E%85%EC%9C%BC%EB%A1%9C-%EC%9D%B8%EB%A0%A5-%EA%B0%90%EC%B6%95-%EA%B3%84%ED%9A%8D-%EC%84%B8%EA%B3%84%EA%B2%BD.html"], ["현대차그룹, 휴머노이드 로봇 ‘아틀라스’를 공장에 2만 5천 대 이상 도입 계획", "https://view.asiae.co.kr/article/2026052008082402975"]],
+ q:"AI는 내 일자리를 빼앗을까, 나를 도와줄까?",
+ links:[["로봇 직원 2만5000대 투입 (아시아경제)","https://view.asiae.co.kr/article/2026052008082402975"],["기업 41% AI로 인력 감축 계획 (CIO Korea)","https://www.cio.com/article/3801202/"]],
+ opts:[["take","빼앗는다"],["help","도와준다"],["both","둘 다 (일부는 빼앗고 일부는 돕는다)"]],
+ bank:{take:["세계경제포럼은 2030년까지 사라질 일자리(9,200만 개)보다 새로 생길 일자리(1억 7,000만 개)가 더 많다고 전망했어요. 그래도 AI가 일자리를 빼앗는다고 볼 수 있을까요?","엑셀이 나왔을 때 회계 담당자는 사라지지 않고 일하는 방식이 바뀌었어요. AI도 일을 없애기보다 일하는 방식을 바꾸는 도구가 아닐까요?","저출생으로 일할 사람이 줄어드는 우리나라에서는 AI와 로봇이 오히려 부족한 일손을 채워 줄 수 있어요. 이 점은 어떻게 생각하나요?"],
+  help:["세계경제포럼 조사에서 기업의 41%가 5년 안에 AI 자동화로 인력을 줄일 계획이라고 답했어요. 그래도 AI가 나를 도와주기만 할까요?","새 일자리가 생겨도 일자리를 잃은 사람이 그 일을 바로 할 수 있을까요? 다시 배워야 하는 사람 중 상당수는 교육 기회조차 얻지 못할 수 있다는 전망도 있어요.","현대차는 휴머노이드 로봇을 공장에 2만 5천 대 이상 도입할 계획이에요. 로봇이 야간 수당 없이 24시간 일한다면, 기업은 사람과 로봇 중 누구를 고를까요?"],
+  both:["‘둘 다’는 안전한 답이지만, 누가 빼앗기고 누가 도움을 받는지가 중요해요. 반복 업무를 하는 사람과 AI를 다루는 사람 사이의 격차가 더 벌어지지 않을까요?","그렇다면 여러분이 꿈꾸는 직업은 어느 쪽일까요? 구체적인 직업 하나를 예로 들어 설명할 수 있나요?","이익과 피해가 함께 온다면, 피해를 보는 사람을 위해 사회는 무엇을 해야 할까요? 대책 없이 ‘둘 다’로 끝내도 괜찮을까요?"]}},
+{id:2,title:"자율주행과 하늘 택시",area:"과학기술·공간",facts:[["서울 강남 심야 자율주행 택시, 2026년 4월 국내 최초 유료 정식 교통수단으로 전환", "https://news.seoul.go.kr/traffic/archives/516542"], ["미국 웨이모, 14개 도시에서 무인 로보택시 운영", "https://cryptobriefing.com/waymo-paid-robotaxi-denver-san-diego-tampa/"], ["국산 UAM(하늘 택시) 인천 송도 첫 시연은 전파 간섭으로 무산, 정부는 2028년 상용화 목표", "https://v.daum.net/v/20260715151906792"]],
+ q:"10년 후 우리는 인천에서 서울까지 하늘로 출근하게 될까?",
+ links:[["강남 자율주행 택시 유료 전환 (서울시)","https://news.seoul.go.kr/traffic/archives/516542"],["국산 UAM 첫 공개, 비행 시연 무산 (다음 뉴스)","https://v.daum.net/v/20260715151906792"]],
+ opts:[["y5","5년 안에 가능"],["y10","10년 안에 가능"],["y20","20년은 걸린다"],["never","오지 않는다"]],
+ bankMap:{y5:"fast",y10:"fast",y20:"slow",never:"slow"},
+ bank:{fast:["2026년 7월 인천 송도에서 국산 UAM 기체를 처음 공개했지만, 비행 시연은 전파 간섭으로 무산됐어요. 기술이 아직 불안정하다면 정말 그 안에 출근길이 바뀔까요?","하늘 택시가 다니려면 이착륙장, 항공 교통 관제, 소음 규제, 보험 같은 제도가 모두 갖춰져야 해요. 기술보다 이런 준비가 더 오래 걸리지 않을까요?","초기 하늘 택시는 날씨가 맑은 낮에, 조종사가 타고 다닐 예정이라 요금이 비쌀 수 있어요. 누구나 타는 ‘출근 수단’이 될 수 있을까요?"],
+  slow:["서울 강남에서는 2026년 4월부터 자율주행 택시가 돈을 받고 다니는 정식 교통수단이 됐어요. 땅 위 자율주행은 이미 시작됐는데, 하늘이라고 그렇게 오래 걸릴까요?","미국 웨이모는 14개 도시에서 운전자 없는 로보택시를 운영하고 있어요. 기술이 퍼지는 속도를 너무 낮게 본 건 아닐까요?","스마트폰도 처음엔 ‘비싸고 쓸 데 없다’는 말을 들었지만 10년 만에 생활필수품이 됐어요. 하늘 택시도 그렇게 될 가능성은 없을까요?"]}},
+{id:3,title:"딥페이크와 가짜 뉴스",area:"과학기술의 부정적 영향",facts:[["사진 한 장이면 30초 만에 딥페이크 생성 가능", "https://www.segye.com/newsView/20260821508519"], ["AI로 만든 ‘야구장 여신’ 영상, 사흘 만에 조회수 800만 회", "https://nocutnews.co.kr/news/6512327"], ["2026년 1월 AI 기본법 시행 → AI 생성물 표시 의무화", "https://kbmaeil.com/article/20260121500740"]],
+ q:"내가 오늘 본 영상, 진짜라고 확신할 수 있을까? 피해를 막으려면 누가 가장 큰 책임을 져야 할까?",
+ links:[["사진 한 장이면 30초 만에 딥페이크 (세계일보)","https://www.segye.com/newsView/20260821508519"],["미성년자도 아청법·학폭 해당 (머니투데이)","https://www.mt.co.kr/tech/2026/07/19/2026071614451142125"]],
+ opts:[["me","나 (개인)"],["platform","플랫폼 (SNS·영상 사이트)"],["gov","정부 (법과 제도)"]],
+ bank:{me:["사진 한 장이면 30초 만에 딥페이크를 만들 수 있어요. 아무리 조심해도 SNS에 올린 사진 하나로 피해를 입을 수 있는데, 개인의 노력만으로 막을 수 있을까요?","AI로 만든 ‘야구장 여신’ 영상에는 800만 명이 속았어요. 이렇게 많은 사람이 속는다면, 개인이 가짜를 구별하는 데는 한계가 있지 않을까요?","가짜 영상을 널리 퍼뜨리는 건 결국 플랫폼의 추천 기능이에요. 책임을 개인에게만 묻는 건 공정할까요?"],
+  platform:["플랫폼에는 하루에 엄청난 양의 영상이 올라와서 전부 걸러내기 어려워요. 결국 ‘공유’ 버튼을 누르는 건 우리 자신 아닐까요?","해외 플랫폼이나 메신저 봇은 우리나라의 요청을 잘 따르지 않기도 해요. 플랫폼의 선의에만 기대도 될까요?","플랫폼이 가짜 영상을 지우다 보면 진짜 비판이나 풍자까지 지워질 수 있어요. 표현의 자유와 어떻게 균형을 맞춰야 할까요?"],
+  gov:["AI 기본법으로 AI 생성물 표시가 의무화됐지만, 표시를 지우거나 해외에서 만든 영상은 어떻게 할까요? 법만으로 충분할까요?","기술은 몇 달 만에 발전하는데 법을 만들고 고치는 데는 몇 년이 걸리기도 해요. 정부가 기술 속도를 따라갈 수 있을까요?","정부가 가짜 뉴스를 단속한다며 무엇이 ‘가짜’인지 정하게 되면 어떤 위험이 있을까요? ‘전자 감시’와 연결해 생각해 보세요."]}},
+{id:4,title:"AI 기술 패권 경쟁",area:"국가 간 갈등과 협력",facts:[["미국은 주목할 AI 모델 수에서 중국을 앞서지만(50 : 30), 두 나라의 성능 격차는 거의 사라짐 (스탠퍼드대 AI 인덱스 2026)", "https://v.daum.net/v/tEB1vpcnUB"], ["AI 개발자 플랫폼 오픈라우터에서 중국 AI 모델 사용 비중이 1년 전 2% 미만 → 약 45%로 급증", "https://aimatters.co.kr/news-report/45752/"], ["글로벌 사우스(개발 도상국) 기업이 쓰는 AI 사용량의 67%가 중국 모델", "https://tokenpost.kr/news/ai/414428"]],
+ q:"AI는 나라 사이를 갈라놓을까, 협력하게 할까? 갈라놓는다면 최종 승자는 누구일까?",
+ links:[["미중 글로벌 AI 생태계 분할 중 (파이낸셜뉴스)","https://www.fnnews.com/news/202608231901306235"],["美·中 AI 수출통제 ‘장군 멍군’ (데일리안)","https://www.dailian.co.kr/news/view/1665949/"]],
+ opts:[["us","갈라놓는다 · 승자는 미국"],["cn","갈라놓는다 · 승자는 중국"],["none","갈라놓는다 · 승자는 없다"],["coop","협력하게 한다"]],
+ bank:{us:["미국은 최고 AI 모델 수에서 앞서지만, AI 논문 인용 수는 중국이 더 많아요. 연구의 힘이 앞으로 역전을 만들 수 있지 않을까요?","미국이 반도체 수출을 막았는데도, AI 개발자 플랫폼에서 중국 모델 사용 비중은 1년 만에 2% 미만에서 약 45%로 뛰었어요. 막는 전략이 정말 미국을 승자로 만들까요?","글로벌 사우스(개발 도상국) 기업들이 쓰는 AI 사용량의 67%가 중국 모델이에요. 세계 인구 대부분이 사는 이 지역이 중국 기술을 쓴다면 누가 이긴 걸까요?"],
+  cn:["미국은 최첨단 AI 반도체를 중국에 팔지 못하게 막고 있어요. 가장 좋은 ‘재료’를 구하기 어려운데 중국이 끝까지 앞설 수 있을까요?","주목할 만한 AI 모델 수는 여전히 미국이 50개, 중국이 30개로 앞서요(스탠퍼드대 AI 인덱스 2026). 이 격차는 어떻게 설명할 건가요?","값이 싸서 많이 쓰이는 것과 믿고 쓰는 것은 같을까요? 정보 검열이나 개인 정보에 대한 걱정은 어떻게 볼까요?"],
+  none:["승자가 없다면 경쟁은 왜 계속될까요? 기술에서 앞선 나라가 경제와 안보에서 큰 이익을 얻는 건 분명하지 않을까요?","경쟁 속에서 큰돈을 버는 반도체·AI 기업들이 있어요. 나라가 아니라 기업이 진짜 승자일 수는 없을까요?","그렇다면 두 나라 사이에 낀 한국은 손해만 볼까요, 아니면 반도체 강국으로서 기회를 잡을 수 있을까요?"],
+  coop:["미국과 중국은 서로 기술 수출을 막는 ‘장군 멍군’을 주고받고 있어요. 지금 모습만 보면 협력보다 갈등이 커지는 것 같은데, 어떻게 생각하나요?","세계 AI 생태계가 미국 편과 중국 편으로 나뉘고 있다는 분석이 있어요. 협력하려면 무엇이 먼저 바뀌어야 할까요?","EU 인공지능법, 한국 AI 기본법처럼 나라마다 AI 규칙이 다르게 만들어지고 있어요. 규칙이 다르면 협력은 오히려 어려워지지 않을까요?"]}},
+{id:5,title:"AI 데이터 센터는 어디에?",area:"공간·에너지",facts:[["전 세계 데이터 센터 전력 소비, 2030년 945TWh로 2배 이상 증가 전망 (일본 전체 소비량 수준)", "https://www.iea.org/news/ai-is-set-to-drive-surging-electricity-demand-from-data-centres-while-offering-the-potential-to-transform-how-the-energy-sector-works"], ["미국에서 주민 반대로 중단·지연된 데이터 센터, 2026년 1분기에만 75건", "https://www.mt.co.kr/world/2026/07/15/2026071514475739856"], ["한국: 수도권엔 전기가 부족하고, 지방엔 고객이 없는 딜레마", "https://www.mt.co.kr/tech/2026/05/20/2026051922000848265"], ["미국: 데이터 센터 때문에 전기 요금이 오른다는 불만이 2026년 11월 중간선거의 쟁점이 됨. 데이터 센터 관련 주민 투표 44곳 중 최소 43곳에서 금지·제한안 통과", "https://www.cio.com/article/4248227/미-전역-주민투표서-데이터센터-규제안-압승.html"]],
+ q:"우리 동네(인천)에 데이터 센터가 들어온다면 찬성할까? 어디에 지어야 공정할까?",
+ links:[["수도권엔 전기가, 지방엔 고객이 없다 (머니투데이)","https://www.mt.co.kr/tech/2026/05/20/2026051922000848265"],["데이터센터, 21세기 굴뚝 되나 (이코노미스트)","https://economist.co.kr/article/view/ecn202607150039"],["트럼프 AI 데이터센터 드라이브, 중간선거 변수로 (블록미디어)","https://www.blockmedia.co.kr/archives/1136541"],["미 전역 주민투표서 데이터센터 규제안 압승 (CIO 코리아)","https://www.cio.com/article/4248227/미-전역-주민투표서-데이터센터-규제안-압승.html"]],
+ opts:[["yes","찬성"],["no","반대"],["cond","조건부 찬성"]],
+ bank:{yes:["미국 애리조나에서는 데이터 센터 하나가 사막 도시의 물을 가장 많이 쓰는 시설이 될 뻔해 주민들이 막았어요. 우리 동네의 전기와 물이 부족해져도 찬성할 수 있나요?","데이터 센터는 건물은 크지만 일하는 사람은 생각보다 적어서, 실제 일자리 효과는 제한적이라는 지적이 있어요. 그래도 동네에 이익일까요?","AI의 편리함은 전 세계가 나눠 갖는데 전력·소음·열 같은 부담은 한 동네가 떠안아요. 이건 공정할까요?","미국에서는 데이터 센터 때문에 전기 요금이 오른다는 불만이 커져 2026년 중간선거의 쟁점이 됐고, 데이터 센터 관련 주민 투표 44곳 중 최소 43곳에서 금지·제한안이 통과됐어요. 이렇게 반대하는 주민들을 어떻게 설득할 건가요?"],
+  no:["우리 모두 AI와 인터넷을 매일 써요. 모든 동네가 반대하면 데이터 센터는 어디에 지어야 할까요?","반대가 계속되면 데이터 센터는 결국 목소리가 작은 지역이나 인구가 적은 지방으로 밀려날 수 있어요. 그건 공정할까요?","데이터 센터가 들어오면 세금 수입과 관련 기업이 생길 수 있어요. 일부 지방은 서로 유치하려고 경쟁하기도 하는데, 그 이유는 무엇일까요?"],
+  cond:["어떤 조건이면 찬성할 건가요? 그 조건이 지켜지는지는 누가, 어떻게 확인할까요?","미국인의 71%가 자기 지역 데이터 센터에 반대했고, 이는 원자력 발전소 반대(53%)보다 높았어요. 조건을 붙여도 주민을 설득할 수 있을까요?","수도권엔 전기가 부족하고 지방엔 이용할 고객이 적어요. 조건을 붙인다면 ‘어디에’에 대한 답도 있어야 하지 않을까요?"]}},
+{id:6,title:"초고령 사회와 돌봄 로봇",area:"인구 × 과학기술",facts:[["초고령 사회에 들어선 한국, 돌봄 인력 부족 심화", "https://bravo.etoday.co.kr/view/atc_view/18810"], ["서울시복지재단, 낙상 감지·욕창 예방 등 AI·로봇 돌봄 시범 도입", "https://www.news1.kr/amp/press/press-release/6159797"], ["보급만 하고 쓰지 않는 ‘장롱 로봇’이 될 수 있다는 비판", "https://bravo.etoday.co.kr/view/atc_view/18810"]],
+ q:"내가 노인이 됐을 때 나를 돌보는 건 사람일까, 로봇일까?",
+ links:[["‘장롱로봇’ 비판, 에이지테크 점검 (브라보마이라이프)","https://bravo.etoday.co.kr/view/atc_view/18810"],["돌봄 현장에 AI·로봇 시범 도입 (뉴스1)","https://www.news1.kr/amp/press/press-release/6159797"]],
+ opts:[["human","사람"],["robot","로봇"],["together","사람과 로봇이 함께"]],
+ bank:{human:["초고령 사회가 되면서 돌봄 인력은 이미 부족해요. 돌볼 사람이 모자란다면 누가 그 빈자리를 채울까요?","낙상 감지처럼 24시간 지켜봐야 하는 일은 로봇이 사람보다 잘할 수도 있어요. 사람만 고집하는 게 노인에게 정말 좋은 선택일까요?","돌봄 일은 힘든데 처우가 좋지 않아 일하려는 사람이 줄고 있어요. 사람이 돌보려면 사회가 무엇을 바꿔야 할까요?"],
+  robot:["보급한 돌봄 로봇을 쓰지 않고 넣어 두는 ‘장롱 로봇’이 생긴다는 비판이 있어요. 로봇이 정말 노인들이 원하는 돌봄일까요?","외로움을 달래 주는 대화, 손을 잡아 주는 따뜻함 같은 마음의 돌봄도 로봇이 대신할 수 있을까요?","로봇은 비싸요. 로봇 돌봄을 받을 수 있는 노인과 그렇지 못한 노인 사이에 격차가 생기지 않을까요?"],
+  together:["‘함께’는 좋은 말이지만, 구체적으로 어떤 일은 사람이, 어떤 일은 로봇이 해야 할까요?","비용을 아끼려고 기관이 로봇을 들이면서 돌봄 인력을 줄인다면 어떻게 될까요?","로봇이 노인의 생활을 24시간 기록하면 사생활 침해 문제는 없을까요? ‘전자 감시’와 연결해 생각해 보세요."]}}
+];
+/* ===== Firebase 설정값: Firebase 콘솔에서 복사한 firebaseConfig를 여기에 붙여 넣어요. null이면 연습 모드(이 기기에만 저장) ===== */
+const FIREBASE_CONFIG=null;
+const COL="future2036";
+const KEY="future2036-v2",DBKEY="future2036-db";
+const BANS=[1,2,3,4,5,6],JOS=[1,2,3,4,5,6,7,8];
+const app=document.getElementById("app"),stepsEl=document.getElementById("steps"),whoEl=document.getElementById("who");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o??null));
+const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false};
+const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog","reply"],TVIEWS=["join","lock","board","teacher"];
+let S=Object.assign({view:"join",me:null,gid:null,slide:0,members:{},bban:1},clone(DEF));
+let UNLOCK=false,BOARD=[],unG=null,unC=null,armCard=null,armClr=0;const PWH="f3987541";
+function hh(t){let h=0x811c9dc5;for(const ch of t+"#2036"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cardOf=D=>CARDS.find(c=>c.id===D.card);
+const card=()=>cardOf(S);
+const optName=(c,k)=>(c.opts.find(o=>o[0]===k)||["",""])[1];
+const pool=(c,k)=>c.bank[c.bankMap?c.bankMap[k]:k]||[];
+const poolKey=(c,k)=>c.bankMap?c.bankMap[k]:k;
+const gid=m=>`b${m.ban}-j${m.jo}`;
+const names=D=>Object.keys(D.members||{});
+function teamName(D){const b=D.ban??(S.me&&S.me.ban),j=D.jo??(S.me&&S.me.jo),n=names(D).join(", ");return `${b}반 ${j}조${n?` (${n})`:""}`}
+
+/* ----- 저장소: 연습 모드(이 기기) / Firebase(모든 학생) ----- */
+function mergeDoc(old,o,rep){if(rep)return clone(o);const n=Object.assign({},old);for(const k in o){const v=o[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&n[k]&&typeof n[k]==="object"&&!Array.isArray(n[k]))n[k]=Object.assign({},n[k],v);else n[k]=v}return n}
+const LocalDB={mode:"local",L:[],
+  all(){try{return JSON.parse(localStorage.getItem(DBKEY)||"{}")}catch(e){return {}}},
+  put(a){try{localStorage.setItem(DBKEY,JSON.stringify(a))}catch(e){}this.L.slice().forEach(f=>f())},
+  async init(){addEventListener("storage",e=>{if(e.key===DBKEY)this.L.slice().forEach(f=>f())})},
+  watchGroup(id,cb){const f=()=>cb(this.all()[id]||{});this.L.push(f);setTimeout(f,0);return()=>{this.L=this.L.filter(x=>x!==f)}},
+  async patch(id,o,rep){const a=this.all();a[id]=mergeDoc(a[id]||{},o,rep);this.put(a)},
+  watchClass(ban,cb){const f=()=>cb(Object.entries(this.all()).filter(([k,d])=>d.ban===ban).map(([id,d])=>Object.assign({id},d)));this.L.push(f);setTimeout(f,0);return()=>{this.L=this.L.filter(x=>x!==f)}},
+  async clearClass(ban){const a=this.all();for(const k in a)if(a[k].ban===ban)delete a[k];this.put(a)}};
+const FireDB={mode:"fire",
+  async init(){const b="https://www.gstatic.com/firebasejs/10.12.2/";const A=await import(b+"firebase-app.js"),F=await import(b+"firebase-firestore.js");this.F=F;this.db=F.getFirestore(A.initializeApp(FIREBASE_CONFIG))},
+  watchGroup(id,cb){const F=this.F;return F.onSnapshot(F.doc(this.db,COL,id),s=>cb(s.data()||{}),()=>flash("기록을 불러오지 못했어요. 인터넷 연결을 확인하세요."))},
+  patch(id,o,rep){const F=this.F;return F.setDoc(F.doc(this.db,COL,id),o,rep?{}:{merge:true})},
+  watchClass(ban,cb){const F=this.F;return F.onSnapshot(F.query(F.collection(this.db,COL),F.where("ban","==",ban)),q=>cb(q.docs.map(d=>Object.assign({id:d.id},d.data()))),()=>flash("현황판을 불러오지 못했어요."))},
+  async clearClass(ban){const F=this.F;const q=await F.getDocs(F.query(F.collection(this.db,COL),F.where("ban","==",ban)));await Promise.all(q.docs.map(d=>F.deleteDoc(d.ref)))}};
+let DB=LocalDB;
+const modeNote=()=>DB.mode==="local"?`<p class="note mode">연습 모드: 아직 실시간 저장소(Firebase)가 연결되지 않아 기록이 이 기기에만 저장돼요. 같은 기기의 다른 탭끼리는 실시간으로 공유돼요.</p>`:"";
+
+function put(o,rep){if(!S.me)return;const me={[S.me.name]:Date.now()};
+  const p=Object.assign({},o,{ban:S.me.ban,jo:S.me.jo,updatedAt:Date.now(),updatedBy:S.me.name,members:rep?Object.assign({},S.members,me):me});
+  Promise.resolve().then(()=>DB.patch(gid(S.me),p,rep)).catch(()=>flash("저장하지 못했어요. 인터넷 연결을 확인하세요."))}
+const pend={},tm={};
+function putText(k){pend[k]=1;clearTimeout(tm[k]);tm[k]=setTimeout(()=>{delete pend[k];put({[k]:S[k]})},500)}
+function joinGroup(){if(unG)unG();const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g}
+  unG=DB.watchGroup(g,applyRemote);put({})}
+function applyRemote(d){let big=false;const fid=document.activeElement&&document.activeElement.id;
+  for(const k of SHARED){const v=k in d?d[k]:DEF[k];if(TEXT.includes(k)&&(pend[k]||fid===k))continue;
+    if(JSON.stringify(S[k])===JSON.stringify(v))continue;S[k]=clone(v);
+    if(TEXT.includes(k)){const el=document.getElementById(k);if(el)el.value=v}else big=true}
+  S.members=d.members||{};save();
+  if(big&&!TVIEWS.includes(S.view))render();else{showWho();check()}}
+function watchBoard(){if(unC)unC();BOARD=[];unC=DB.watchClass(S.bban,docs=>{BOARD=docs;if(S.view==="board")render()})}
+
+const STEPS=[["home","카드 고르기"],["write","1단계 전망 작성"],["counter","2단계 반론 은행"],["result","결과 정리"],["news","카드뉴스"]];
+const AIGUIDE=`<div class="aibox"><h3>AI를 활용할 때 꼭 지켜요</h3><ol>
+<li><b>생각은 우리 조가:</b> 입장, 근거, 재반론은 AI 답을 베끼지 말고 우리 말로 써요.</li>
+<li><b>사실은 꼭 확인:</b> AI는 그럴듯한 거짓 정보를 만들 수 있어요. 숫자와 사례는 기사 원문으로 확인해요.</li>
+<li><b>출처 밝히기:</b> AI가 알려 준 내용은 근거가 되는 기사 링크를 찾아 함께 적어요.</li>
+<li><b>개인 정보 입력 금지:</b> 이름, 학번, 연락처, 친구 사진은 AI에 넣지 않아요.</li>
+<li><b>편향 주의:</b> AI도 데이터 편향성이 있어요. 반대 입장의 근거도 꼭 물어봐요.</li>
+<li><b>가짜 만들지 않기:</b> 실제 사람처럼 보이는 이미지나 영상은 만들지 않아요.</li>
+<li><b>사용 기록 남기기:</b> 어떤 AI를 어디에 썼는지 1단계 ‘AI 활용 기록’ 칸에 적어요.</li></ol></div>`;
+function canGo(v){if(TVIEWS.includes(v))return true;if(!S.me)return "먼저 반, 조, 이름을 입력하고 입장해 주세요.";if(v==="home")return true;
+  if(!S.card)return "먼저 카드를 골라 주세요.";if(v==="write")return true;
+  if(!(S.stance&&S.reason.trim().length>=10))return "1단계에서 입장을 고르고 근거를 10자 이상 써 주세요.";if(v==="counter")return true;
+  if(!S.log.length)return "2단계에서 반론 카드를 하나 이상 다뤄 주세요.";return true}
+let flashT;function flash(m){const f=document.getElementById("flash");f.textContent=m;clearTimeout(flashT);flashT=setTimeout(()=>{f.textContent=""},4000)}
+function goTo(v){const ok=canGo(v);if(ok!==true){flash(ok);return}
+  if(v==="counter"&&!S.first){S.first=S.stance;put({first:S.first})}
+  if(v==="result"&&!S.done){S.done=true;put({done:true})}
+  if(v==="news")S.slide=0;go(v)}
+function nav(p,n,id){return `<div class="nav">${p?`<button class="btn ghost" data-go="${p[0]}">← 이전: ${p[1]}</button>`:"<span></span>"}${n?`<button class="btn" ${id?`id="${id}"`:""} data-go="${n[0]}">다음: ${n[1]} →</button>`:""}</div>`}
+function setSteps(){stepsEl.innerHTML=STEPS.map(([v,t])=>`<button data-go="${v}" class="${v===S.view?"on":""}" ${v===S.view?'aria-current="step"':""}>${t}</button>`).join("")+`<button class="aibtn" data-ai="1">AI 사용 수칙</button>`}
+function showWho(){if(!S.me||TVIEWS.includes(S.view)&&S.view!=="join"){whoEl.innerHTML="";return}
+  const others=names(S).filter(n=>n!==S.me.name);
+  whoEl.innerHTML=`<b>${S.me.ban}반 ${S.me.jo}조 · ${esc(S.me.name)}</b>${others.length?`<span>함께하는 친구: ${others.map(esc).join(", ")}</span>`:""}<button data-me="1">바꾸기</button>`}
+function go(v){S.view=v;if(v!=="board"&&unC){unC();unC=null}save();render();window.scrollTo({top:0,behavior:"smooth"})}
+function curCounter(){const c=card(),pk=poolKey(c,S.stance),seen=S.seen[pk]||[],list=pool(c,S.stance);
+  const i=list.findIndex((_,j)=>!seen.includes(j));return i<0?null:{pk,i,text:list[i]}}
+function cardBlock(c){return `<div class="card"><div class="head"><b>${c.id}번 카드 · ${esc(c.area)}</b><h2>${esc(c.title)}</h2></div><div class="body">
+  <ul>${c.facts.map(f=>`<li><a class="fact" href="${f[1]}" target="_blank" rel="noopener">${esc(f[0])}</a></li>`).join("")}</ul><p class="note" style="margin:6px 0 0">문장을 누르면 근거 기사가 새 창으로 열려요.</p><p class="q">Q. ${esc(c.q)}</p>
+  <div class="links">${c.links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">기사: ${esc(l[0])}</a>`).join("")}</div></div></div>`}
+const tfmt=t=>{if(!t)return "-";const d=new Date(t),n=new Date(),hm=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;return d.toDateString()===n.toDateString()?hm:`${d.getMonth()+1}/${d.getDate()} ${hm}`};
+const cut=(t,n)=>(t=String(t||""),t.length>n?t.slice(0,n-1)+"…":t);
+function stage(d){const n=(d.log||[]).length;if(!d.card)return ["카드 고르는 중","b0"];if(!(d.stance&&String(d.reason||"").trim().length>=10))return ["1단계 작성 중","b1"];
+  if(!d.done)return [`2단계 · 반론 ${n}개`,"b2"];return [`완료 · 반론 ${n}개`,"b3"]}
+const views={
+join(){const m=S.me||{};return `<h2>입장하기</h2><p class="hint">반과 조를 고르고 이름을 쓰세요. 같은 반, 같은 조 친구들과 기록이 실시간으로 함께 저장돼요.</p>
+  <form id="joinform" autocomplete="off"><div class="g3">
+  <div><label for="jban">반</label><select id="jban"><option value="" disabled ${m.ban?"":"selected"}>선택</option>${BANS.map(b=>`<option value="${b}" ${m.ban===b?"selected":""}>${b}반</option>`).join("")}</select></div>
+  <div><label for="jjo">조</label><select id="jjo"><option value="" disabled ${m.jo?"":"selected"}>선택</option>${JOS.map(j=>`<option value="${j}" ${m.jo===j?"selected":""}>${j}조</option>`).join("")}</select></div>
+  <div><label for="jname">이름</label><input id="jname" maxlength="10" value="${esc(m.name||"")}" placeholder="예: 김지리"></div></div>
+  <div class="row"><button class="btn" type="submit">입장하기</button></div><p class="note" id="jmsg" role="status"></p></form>
+  ${modeNote()}
+  <p class="foot"><button type="button" data-act="teacher">교사용 화면</button></p>`},
+home(){return `<h2>우리 조가 맡은 카드를 고르세요</h2><p class="hint">1단계에서 조의 전망과 근거를 쓰고, 2단계에서 반론 카드에 맞서 재반론을 씁니다. 조원 누구나 고칠 수 있고, 쓰는 대로 자동 저장돼요.</p>
+  ${S.card?`<p class="row" style="margin-top:0"><button class="btn ghost" data-act="resume">우리 조 카드 이어서 하기: ${esc(card().title)}</button></p>`:""}
+  <div class="grid">${CARDS.map(c=>`<button class="pick ${S.card===c.id?"mine":""}" data-card="${c.id}"><b>${c.id}번 · ${esc(c.area)}${S.card===c.id?" · 우리 조 카드":""}</b><strong>${esc(c.title)}</strong><em>${esc(c.q)}</em><small>선택지 ${c.opts.length}개</small></button>`).join("")}</div>
+  <div style="margin-top:22px">${AIGUIDE}</div>
+  ${S.card?nav(null,["write","1단계 전망 작성"]):""}
+  <p class="foot"><button data-act="teacher">교사용 화면</button></p>`},
+write(){const c=card();return `${cardBlock(c)}
+  <p class="hint" style="margin-top:16px">우리 조: <b>${esc(teamName(S))}</b> · 조원이 쓴 내용이 실시간으로 함께 보여요.</p>
+  <h3>우리 조의 입장 <span style="color:var(--coral)">*</span></h3><div class="chips">${c.opts.map(o=>`<button class="chip" data-stance="${o[0]}" aria-pressed="${S.stance===o[0]}">${esc(o[1])}</button>`).join("")}</div>
+  <label for="reason">그렇게 생각하는 근거 <i>* 기사 내용을 하나 이상 인용해 보세요</i></label><textarea id="reason">${esc(S.reason)}</textarea>
+  <label for="gain">이 변화로 이익을 보는 사람은?</label><textarea id="gain" style="min-height:64px">${esc(S.gain)}</textarea>
+  <label for="lose">이 변화로 소외되는 사람은?</label><textarea id="lose" style="min-height:64px">${esc(S.lose)}</textarea>
+  <label for="ailog">AI 활용 기록 (AI를 썼다면: 어떤 도구를, 어디에 썼나요?)</label><textarea id="ailog" style="min-height:56px" placeholder="예: 챗GPT로 데이터 센터 전력 사용량을 찾고, 기사 원문으로 확인함">${esc(S.ailog)}</textarea>
+  <p class="note" id="need"></p>
+  ${nav(["home","카드 고르기"],["counter","2단계 반론 은행"],"toCounter")}`},
+counter(){const c=card(),cur=curCounter(),total=pool(c,S.stance).length,done=(S.seen[poolKey(c,S.stance)]||[]).length;
+  return `<h2>2단계 반론 은행</h2><p class="hint">지금 우리 조의 입장: <span class="stance">${esc(optName(c,S.stance))}</span></p>
+  ${cur?`<div class="counter"><div class="tag">반론 카드 ${done+1} / ${total}</div><p>${esc(cur.text)}</p></div>
+  <div class="deck">${Array.from({length:total},(_,i)=>`<i class="${i<done?"done":""}"></i>`).join("")}</div>
+  <h3>이 반론을 듣고 우리 조는?</h3><div class="chips"><button class="chip" data-choice="keep" aria-pressed="${S.choice==="keep"}">그래도 입장 유지</button><button class="chip" data-choice="change" aria-pressed="${S.choice==="change"}">입장 수정</button></div>
+  ${S.choice==="change"?`<label>바꿀 입장</label><div class="chips">${c.opts.filter(o=>o[0]!==S.stance).map(o=>`<button class="chip" data-new="${o[0]}" aria-pressed="${S.newStance===o[0]}">${esc(o[1])}</button>`).join("")}</div>`:""}
+  <label for="reply">${S.choice==="change"?"입장을 바꾼 이유":"우리의 재반론"} <i>*</i></label><textarea id="reply" placeholder="이런 반론도 있지만, 우리는 ~라고 생각해요. 왜냐하면 ~">${esc(S.reply)}</textarea>
+  <div class="row"><button class="btn coral" data-act="saveCounter">저장하고 다음 반론</button></div><p class="note" id="need"></p>`
+  :`<p class="log"><b>이 입장의 반론 카드를 모두 다뤘어요.</b>결과를 정리해 발표를 준비하세요.</p>`}
+  ${S.log.length?`<h3>지금까지 다룬 반론 ${S.log.length}개</h3>${S.log.map(l=>`<div class="log"><b>반론: ${esc(l.counter)}</b>${l.changed?`입장 수정 → ${esc(l.to)}<br>`:""}${esc(l.reply)}${l.by?`<br><small>작성: ${esc(l.by)}</small>`:""}</div>`).join("")}`:""}
+  ${nav(["write","1단계 전망 작성"],S.log.length?["result","결과 정리"]:null)}`},
+result(){const t=summary(S);return `<h2>결과 정리</h2><p class="hint">${DB.mode==="fire"?"결과는 자동으로 저장돼 선생님 현황판에 바로 보여요. 따로 제출하지 않아도 돼요.":"연습 모드라 결과가 이 기기에만 저장돼요."} 발표 대본 초안도 함께 들어 있어요.</p>
+  <pre id="sum">${esc(t)}</pre><div class="row"><button class="btn" data-go="news">카드뉴스 만들기</button><button class="btn ghost" data-act="copy">전체 복사</button><button class="btn ghost" data-go="counter">반론 더 보기</button></div><p class="toast" id="toast" role="status"></p>
+  ${nav(["counter","2단계 반론 은행"],["news","카드뉴스"])}`},
+news(){const sl=slides(),i=Math.min(S.slide||0,sl.length-1);return `<h2>카드뉴스</h2><p class="hint">결과 정리 내용으로 자동으로 만든 카드뉴스예요. 전체 화면으로 띄워 발표하거나, 화면을 캡처해 저장하세요. 키보드 ← → 로도 넘길 수 있어요.</p>
+  <div class="deckwrap" id="deckwrap"><div class="slide s${i%5}">${sl[i]}</div>
+  <div class="ctrl"><button class="btn ghost" data-sl="-1" ${i===0?"disabled":""}>‹ 이전 카드</button><span>${i+1} / ${sl.length}</span><button class="btn ghost" data-sl="1" ${i===sl.length-1?"disabled":""}>다음 카드 ›</button></div></div>
+  <div class="row" style="justify-content:center"><button class="btn" data-act="full">전체 화면으로 발표</button></div>
+  ${nav(["result","결과 정리"],null)}`},
+lock(){return `<h2>교사용 화면</h2><p class="hint">비밀번호를 입력하세요.</p>
+  <form id="pwform" class="row" autocomplete="off"><input id="pw" type="password" inputmode="numeric" aria-label="비밀번호" style="max-width:200px"><button class="btn" type="submit">들어가기</button></form>
+  <p class="note" id="pwmsg" role="status"></p>${nav([S.me?"home":"join","학생 화면"],null)}`},
+board(){const rows=BOARD.filter(d=>d.ban===S.bban).sort((a,b)=>a.jo-b.jo);
+  return `<h2>교사용 현황판</h2><div class="tabs">${BANS.map(b=>`<button class="tab ${b===S.bban?"on":""}" data-bban="${b}">${b}반</button>`).join("")}<button class="tab" data-act="bank">반론 은행 보기</button></div>
+  ${modeNote()}<p class="hint">${S.bban}반 · ${rows.length}개 조 입장 · 학생이 입력하면 이 화면도 바로 바뀌어요.</p>
+  ${rows.length?`<div class="tbl"><table><thead><tr><th>조</th><th>조원</th><th>카드</th><th>진행</th><th>입장</th><th>근거</th><th>마지막 수정</th></tr></thead><tbody>${rows.map(d=>{const c=cardOf(d),[sl,sc]=stage(d);
+    return `<tr><td><b>${d.jo}조</b></td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>
+  <h3>조별 전체 기록</h3>${rows.map(d=>cardOf(d)?`<details data-k="${d.id}"><summary>${d.jo}조 · ${esc(cardOf(d).title)}</summary><pre>${esc(summary(d))}</pre></details>`:"").join("")}`
+  :`<p class="log"><b>아직 입장한 조가 없어요.</b>학생이 반·조·이름을 넣고 입장하면 여기에 나타나요.</p>`}
+  ${nav([S.me?"home":"join","학생 화면"],null)}`},
+teacher(){return `<h2>반론 은행 전체 보기 (교사용)</h2><p class="hint">카드별·입장별로 학생에게 제시되는 반론입니다. 수업 전에 검토해 보세요.</p>
+  ${CARDS.map(c=>`<details data-k="bank${c.id}"><summary>${c.id}. ${esc(c.title)}</summary>${c.opts.map(o=>`<div class="tlist"><h3>입장: ${esc(o[1])}</h3>${pool(c,o[0]).map((r,i)=>`<p>${i+1}) ${esc(r)}</p>`).join("")}</div>`).join("")}</details>`).join("")}
+  ${nav(["board","현황판"],null)}`}
+};
+const sz=t=>t.length>150?"t-s":t.length>80?"t-m":"";
+function slides(){const c=card(),fin=optName(c,S.stance),last=S.log[S.log.length-1],e=esc;const L=[];
+  L.push(`<small>2036 미래 전망 리포트 · ${c.id}번 카드</small><h3 class="big">${e(c.title)}</h3><p>Q. ${e(c.q)}</p><p class="by">${e(teamName(S))}</p>`);
+  L.push(`<small>알고 있나요?</small><ul>${c.facts.slice(0,3).map(f=>`<li>${e(f[0])}</li>`).join("")}</ul>`);
+  L.push(`<small>우리 조의 전망</small><h3 class="big">${e(fin)}</h3><p class="${sz(S.reason)}">${e(cut(S.reason,230))}</p>`);
+  if(last)L.push(`<small>반론에 답하다</small><p class="cq ${sz(last.counter)}">“${e(cut(last.counter,140))}”</p><p class="${sz(last.reply)}">→ ${e(cut(last.reply,200))}</p>`);
+  L.push(`<small>누가 웃고, 누가 소외될까?</small><p class="${sz(S.gain+S.lose)}"><b>이익:</b> ${e(cut(S.gain||"-",110))}</p><p class="${sz(S.gain+S.lose)}"><b>소외:</b> ${e(cut(S.lose||"-",110))}</p><p class="ask">여러분의 생각은? ${e(c.q)}</p>`);
+  return L}
+function summary(D){const c=cardOf(D);if(!c)return "";const log=D.log||[],fin=optName(c,D.stance),fst=optName(c,D.first||D.stance);
+  const L=[`[2036 미래 전망 리포트] ${c.id}번 카드 · ${c.title}`,`조: ${teamName(D)}`,`핵심 질문: ${c.q}`,"",`■ 처음 입장: ${fst||"-"}`,`■ 최종 입장: ${fin||"-"}${fst!==fin?" (반론을 듣고 수정함)":""}`,`■ 근거: ${D.reason||"-"}`,`■ 이익을 보는 사람: ${D.gain||"-"}`,`■ 소외되는 사람: ${D.lose||"-"}`,`■ AI 활용 기록: ${D.ailog||"사용하지 않음"}`,"","■ 받은 반론과 우리의 답"];
+  log.forEach((l,i)=>{L.push(`${i+1}) 반론: ${l.counter}`);L.push(`   → ${l.changed?`입장 수정(${l.to}): `:"재반론: "}${l.reply}${l.by?` (작성: ${l.by})`:""}`)});
+  const last=log[log.length-1];
+  L.push("","■ 발표 대본 초안 (4분)",`① 저희 조가 맡은 카드는 ‘${c.title}’이고, 핵심 질문은 “${c.q}”입니다.`,`② 핵심 사실은 ${c.facts[0][0]}, 그리고 ${c.facts[1][0]}입니다.`,`③ 저희 조의 입장은 ‘${fin}’입니다. 왜냐하면 ${D.reason||""}`,last?`④ “${last.counter}”라는 반론도 있지만, ${last.reply}`:"④ (반론과 재반론)",`⑤ 여러분은 어떻게 생각하나요? ${c.q}`);
+  return L.join("\n")}
+function render(){if(!TVIEWS.includes(S.view)&&canGo(S.view)!==true)S.view=!S.me?"join":S.card?"write":"home";
+  setSteps();showWho();const fs=document.fullscreenElement;
+  if(fs&&fs.id==="deckwrap"&&S.view==="news"){const tmp=document.createElement("div");tmp.innerHTML=views.news();fs.innerHTML=tmp.querySelector("#deckwrap").innerHTML;return}
+  const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:null;let ss=null,se=null;try{ss=a.selectionStart;se=a.selectionEnd}catch(e){}
+  const open=[...app.querySelectorAll("details[open]")].map(x=>x.dataset.k);
+  app.innerHTML=views[S.view]();
+  open.forEach(k=>{const x=app.querySelector(`details[data-k="${k}"]`);if(x)x.open=true});
+  if(fid){const n=document.getElementById(fid);if(n){n.focus({preventScroll:true});try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}
+  check()}
+function check(){const b=document.getElementById("toCounter"),n=document.getElementById("need");
+  if(S.view==="write"&&b){const ok=S.stance&&S.reason.trim().length>=10;b.disabled=!ok;n.textContent=ok?"":"입장을 고르고 근거를 10자 이상 쓰면 다음 단계로 갈 수 있어요."}
+  if(S.view==="counter"&&n){const ok=S.choice&&(S.choice==="keep"||S.newStance)&&S.reply.trim().length>=10;const sb=app.querySelector('[data-act="saveCounter"]');if(sb)sb.disabled=!ok;n.textContent=ok?"":"유지 또는 수정을 고르고, 재반론이나 이유를 10자 이상 써 주세요."}}
+app.addEventListener("input",e=>{const id=e.target.id;if(TEXT.includes(id)){S[id]=e.target.value;save();putText(id);check()}});
+app.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
+  if(f.id==="pwform"){const v=document.getElementById("pw").value.trim();
+    if(hh(v)===PWH){UNLOCK=true;watchBoard();go("board")}else{document.getElementById("pwmsg").textContent="비밀번호가 맞지 않아요.";document.getElementById("pw").value=""}}
+  if(f.id==="joinform"){const ban=+document.getElementById("jban").value,jo=+document.getElementById("jjo").value,name=document.getElementById("jname").value.trim().replace(/[.#$\[\]\/]/g,""),m=document.getElementById("jmsg");
+    if(!ban||!jo){m.textContent="반과 조를 골라 주세요.";return}if(!name){m.textContent="이름을 써 주세요.";return}
+    S.me={ban,jo,name};joinGroup();go("home")}});
+const aiP=document.getElementById("aipanel");
+function toggleAI(){aiP.hidden=!aiP.hidden;if(!aiP.hidden){aiP.innerHTML=AIGUIDE+`<div class="row"><button class="btn ghost" data-ai="1">닫기</button></div>`;aiP.scrollIntoView({behavior:"smooth"})}}
+document.querySelector("header").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.ai){toggleAI();return}if(t.dataset.me){go("join");return}if(t.dataset.go)goTo(t.dataset.go)});
+aiP.addEventListener("click",e=>{if(e.target.closest("[data-ai]"))toggleAI()});
+function moveSlide(k){const n=slides().length;S.slide=Math.max(0,Math.min(n-1,(S.slide||0)+k));save();render()}
+document.addEventListener("keydown",e=>{if(S.view!=="news"||e.target.closest("textarea,input"))return;if(e.key==="ArrowRight")moveSlide(1);else if(e.key==="ArrowLeft")moveSlide(-1)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-sl]");if(t&&document.fullscreenElement&&document.fullscreenElement.contains(t))moveSlide(+t.dataset.sl)});
+app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.go){goTo(d.go);return}
+  if(d.sl){if(!document.fullscreenElement)moveSlide(+d.sl);return}
+  if(d.bban){S.bban=+d.bban;save();watchBoard();render();return}
+  if(d.card){const id=+d.card;if(S.card===id){go("write");return}
+    if(S.card&&(S.stance||S.reason||S.log.length)&&armCard!==id){armCard=id;flash("카드를 바꾸면 우리 조가 쓴 기록이 모두 지워져요. 바꾸려면 그 카드를 한 번 더 누르세요.");return}
+    armCard=null;const o=Object.assign(clone(DEF),{card:id});Object.assign(S,o);put(o,true);go("write");return}
+  if(d.stance){S.stance=d.stance;const o={stance:d.stance};if(!S.log.length){S.first=d.stance;o.first=d.stance}put(o);save();render();return}
+  if(d.choice){S.choice=d.choice;S.newStance=null;put({choice:S.choice,newStance:null});save();render();return}
+  if(d.new){S.newStance=d.new;put({newStance:d.new});save();render();return}
+  const a=d.act;
+  if(a==="resume")go(S.log.length?"counter":"write");
+  else if(a==="teacher"){if(UNLOCK){watchBoard();go("board")}else go("lock")}
+  else if(a==="bank")go("teacher");
+  else if(a==="saveCounter"){const c=card(),cur=curCounter();if(!cur)return;const seen=clone(S.seen);(seen[cur.pk]=seen[cur.pk]||[]).push(cur.i);
+    const log=S.log.concat([{counter:cur.text,changed:S.choice==="change",to:S.choice==="change"?optName(c,S.newStance):"",reply:S.reply.trim(),by:S.me.name}]);
+    const o={seen,log,choice:null,newStance:null,reply:""};if(S.choice==="change")o.stance=S.newStance;
+    clearTimeout(tm.reply);delete pend.reply;Object.assign(S,o);put(o);save();render();window.scrollTo({top:0,behavior:"smooth"})}
+  else if(a==="full"){const w=document.getElementById("deckwrap");try{const p=w.requestFullscreen();if(p&&p.catch)p.catch(()=>flash("이 화면에서는 전체 화면을 쓸 수 없어요. 브라우저 확대 기능을 써 주세요."))}catch(err){flash("이 화면에서는 전체 화면을 쓸 수 없어요.")}}
+  else if(a==="copy"){const msg=document.getElementById("toast");try{await navigator.clipboard.writeText(summary(S));msg.textContent="복사했어요!"}catch(err){const r=document.createRange();r.selectNodeContents(document.getElementById("sum"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);msg.textContent="글을 선택해 두었어요. 복사 메뉴를 눌러 주세요."}}
+});
+async function start(data){if(data&&data.view)S=Object.assign(S,data);else load();render();
+  if(FIREBASE_CONFIG){try{await FireDB.init();DB=FireDB}catch(e){flash("실시간 저장소에 연결하지 못해 연습 모드로 열었어요.")}}
+  if(DB===LocalDB)await LocalDB.init();
+  if(S.me)joinGroup();render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
