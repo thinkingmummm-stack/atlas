@@ -207,7 +207,7 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false};
 const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog","reply"],TVIEWS=["join","lock","board","teacher"];
 let S=Object.assign({view:"join",me:null,gid:null,slide:0,members:{},bban:1},clone(DEF));
-let UNLOCK=false,BOARD=[],unG=null,unC=null,armCard=null,armClr=0;const PWH="f3987541";
+let LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unC=null,armCard=null,armClr=0;const PWH="f3987541";
 function hh(t){let h=0x811c9dc5;for(const ch of t+"#2036"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -232,7 +232,7 @@ const LocalDB={mode:"local",L:[],
   async clearClass(ban){const a=this.all();for(const k in a)if(a[k].ban===ban)delete a[k];this.put(a)}};
 const FireDB={mode:"fire",
   async init(){const b="https://www.gstatic.com/firebasejs/10.12.2/";const A=await import(b+"firebase-app.js"),F=await import(b+"firebase-firestore.js");this.F=F;this.db=F.getFirestore(A.initializeApp(FIREBASE_CONFIG))},
-  watchGroup(id,cb){const F=this.F;return F.onSnapshot(F.doc(this.db,COL,id),s=>cb(s.data()||{}),()=>flash("기록을 불러오지 못했어요. 인터넷 연결을 확인하세요."))},
+  watchGroup(id,cb){const F=this.F;return F.onSnapshot(F.doc(this.db,COL,id),{includeMetadataChanges:true},s=>cb(s.data()||{},s.metadata.fromCache),()=>flash("기록을 불러오지 못했어요. 인터넷 연결을 확인하세요."))},
   patch(id,o,rep){const F=this.F;return F.setDoc(F.doc(this.db,COL,id),o,rep?{}:{merge:true})},
   watchClass(ban,cb){const F=this.F;return F.onSnapshot(F.query(F.collection(this.db,COL),F.where("ban","==",ban)),q=>cb(q.docs.map(d=>Object.assign({id:d.id},d.data()))),()=>flash("현황판을 불러오지 못했어요."))},
   async clearClass(ban){const F=this.F;const q=await F.getDocs(F.query(F.collection(this.db,COL),F.where("ban","==",ban)));await Promise.all(q.docs.map(d=>F.deleteDoc(d.ref)))}};
@@ -245,12 +245,14 @@ function put(o,rep){if(!S.me)return;const me={[S.me.name]:Date.now()};
 const pend={},tm={};
 function putText(k){pend[k]=1;clearTimeout(tm[k]);tm[k]=setTimeout(()=>{delete pend[k];put({[k]:S[k]})},500)}
 function joinGroup(){if(unG)unG();const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g}
-  unG=DB.watchGroup(g,applyRemote);put({})}
-function applyRemote(d){let big=false;const fid=document.activeElement&&document.activeElement.id;
+  LOADED=false;JUST=true;unG=DB.watchGroup(g,applyRemote);put({})}
+function applyRemote(d,cached){if(cached&&!LOADED)return;let big=false;const first=!LOADED;LOADED=true;const fid=document.activeElement&&document.activeElement.id;
   for(const k of SHARED){const v=k in d?d[k]:DEF[k];if(TEXT.includes(k)&&(pend[k]||fid===k))continue;
     if(JSON.stringify(S[k])===JSON.stringify(v))continue;S[k]=clone(v);
     if(TEXT.includes(k)){const el=document.getElementById(k);if(el)el.value=v}else big=true}
-  S.members=d.members||{};save();
+  S.members=d.members||{};
+  if(first&&JUST){JUST=false;if(S.card&&!TVIEWS.includes(S.view)){S.view=S.log.length?"counter":"write";big=true;flash("우리 조 기록을 불러왔어요. 이어서 쓰면 돼요.")}else big=true}
+  save();
   if(big&&!TVIEWS.includes(S.view))render();else{showWho();check()}}
 function watchBoard(){if(unC)unC();BOARD=[];unC=DB.watchClass(S.bban,docs=>{BOARD=docs;if(S.view==="board")render()})}
 
@@ -296,7 +298,7 @@ join(){const m=S.me||{};return `<h2>입장하기</h2><p class="hint">반과 조�
   <div class="row"><button class="btn" type="submit">입장하기</button></div><p class="note" id="jmsg" role="status"></p></form>
   ${modeNote()}
   <p class="foot"><button type="button" data-act="teacher">교사용 화면</button></p>`},
-home(){return `<h2>우리 조가 맡은 카드를 고르세요</h2><p class="hint">1단계에서 조의 전망과 근거를 쓰고, 2단계에서 반론 카드에 맞서 재반론을 씁니다. 조원 누구나 고칠 수 있고, 쓰는 대로 자동 저장돼요.</p>
+home(){return `${LOADED?"":`<p class="log"><b>우리 조 기록을 불러오는 중이에요…</b>인터넷 연결이 느리면 몇 초 걸릴 수 있어요.</p>`}<h2>우리 조가 맡은 카드를 고르세요</h2><p class="hint">1단계에서 조의 전망과 근거를 쓰고, 2단계에서 반론 카드에 맞서 재반론을 씁니다. 조원 누구나 고칠 수 있고, 쓰는 대로 자동 저장돼요.</p>
   ${S.card?`<p class="row" style="margin-top:0"><button class="btn ghost" data-act="resume">우리 조 카드 이어서 하기: ${esc(card().title)}</button></p>`:""}
   <div class="grid">${CARDS.map(c=>`<button class="pick ${S.card===c.id?"mine":""}" data-card="${c.id}"><b>${c.id}번 · ${esc(c.area)}${S.card===c.id?" · 우리 조 카드":""}</b><strong>${esc(c.title)}</strong><em>${esc(c.q)}</em><small>선택지 ${c.opts.length}개</small></button>`).join("")}</div>
   <div style="margin-top:22px">${AIGUIDE}</div>
@@ -389,7 +391,7 @@ app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)
   if(d.go){goTo(d.go);return}
   if(d.sl){if(!document.fullscreenElement)moveSlide(+d.sl);return}
   if(d.bban){S.bban=+d.bban;save();watchBoard();render();return}
-  if(d.card){const id=+d.card;if(S.card===id){go("write");return}
+  if(d.card){if(!LOADED){flash("우리 조 기록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");return}const id=+d.card;if(S.card===id){go("write");return}
     if(S.card&&(S.stance||S.reason||S.log.length)&&armCard!==id){armCard=id;flash("카드를 바꾸면 우리 조가 쓴 기록이 모두 지워져요. 바꾸려면 그 카드를 한 번 더 누르세요.");return}
     armCard=null;const o=Object.assign(clone(DEF),{card:id});Object.assign(S,o);put(o,true);go("write");return}
   if(d.stance){S.stance=d.stance;const o={stance:d.stance};if(!S.log.length){S.first=d.stance;o.first=d.stance}put(o);save();render();return}
