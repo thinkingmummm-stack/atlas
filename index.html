@@ -75,13 +75,13 @@ td small{color:var(--mute)}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
 .b0{background:var(--panel);color:var(--mute)}.b1{background:var(--blue2);color:var(--blue)}.b2{background:var(--coral2);color:var(--coral)}.b3{background:var(--blue);color:#fff}
 .btn.danger{color:var(--coral);border-color:var(--coral)}
-.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.notes{display:flex;flex-direction:column;gap:12px}
 .nbox{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
 .nbox.mine{border-color:var(--blue)}
 .nbox label{margin:0 0 6px;font-weight:700;color:var(--blue)}
 .nbox b{display:block;margin-bottom:6px;font-size:15px}
-.nbox textarea{min-height:110px}
-.ntext{white-space:pre-wrap;font-size:15px;line-height:1.55;max-height:220px;overflow:auto}
+.nbox textarea{min-height:140px;font-size:16px;line-height:1.6}
+.ntext{white-space:pre-wrap;font-size:16px;line-height:1.6;max-height:360px;overflow:auto}
 .ntext.empty{color:var(--mute)}
 .lk{font-size:13px;font-weight:700;color:var(--coral);margin-left:6px}
 textarea.locked{opacity:.6;cursor:not-allowed}
@@ -216,7 +216,7 @@ const CARDS=[
 const FIREBASE_CONFIG={apiKey:"AIzaSyCdydcedb6qgim6WyJcZn78w95xbefdCJE",authDomain:"atlas-2036.firebaseapp.com",projectId:"atlas-2036",storageBucket:"atlas-2036.firebasestorage.app",messagingSenderId:"860497244444",appId:"1:860497244444:web:f4f605c4ea382b0e910ad9"};
 const COL="future2036";
 const KEY="future2036-v2",DBKEY="future2036-db";
-const BANS=[1,2,3,4,5,6],JOS=[1,2,3,4,5,6,7,8];
+const BANS=[1,2,3,4,5,6,7],JOS=[1,2,3,4,5,6,7,8];
 const app=document.getElementById("app"),stepsEl=document.getElementById("steps"),whoEl=document.getElementById("who");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o??null));
