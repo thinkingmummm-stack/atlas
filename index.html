@@ -75,6 +75,22 @@ td small{color:var(--mute)}
 .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
 .b0{background:var(--panel);color:var(--mute)}.b1{background:var(--blue2);color:var(--blue)}.b2{background:var(--coral2);color:var(--coral)}.b3{background:var(--blue);color:#fff}
 .btn.danger{color:var(--coral);border-color:var(--coral)}
+.notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.nbox{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.nbox.mine{border-color:var(--blue)}
+.nbox label{margin:0 0 6px;font-weight:700;color:var(--blue)}
+.nbox b{display:block;margin-bottom:6px;font-size:15px}
+.nbox textarea{min-height:110px}
+.ntext{white-space:pre-wrap;font-size:15px;line-height:1.55;max-height:220px;overflow:auto}
+.ntext.empty{color:var(--mute)}
+.lk{font-size:13px;font-weight:700;color:var(--coral);margin-left:6px}
+textarea.locked{opacity:.6;cursor:not-allowed}
+.cbox{border:1.5px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:14px 16px 16px;margin:-14px 0 22px}
+.editor{border:2px solid var(--coral);border-radius:16px;padding:16px 18px;margin-top:14px;background:var(--coral2)}
+.slide.has-img{justify-content:flex-start}
+.slide .simg{flex:0 0 42%;margin:-9% -9% 4px;overflow:hidden;border-radius:22px 22px 0 0}
+.slide .simg img{width:100%;height:100%;object-fit:cover;display:block}
+.slide .big.bm{font-size:clamp(22px,4.4vw,34px)}
 .top h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.1;letter-spacing:-.02em;font-weight:700}
 .top p{margin:6px 0 0;opacity:.9;font-size:15px}
 .steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
@@ -204,13 +220,14 @@ const BANS=[1,2,3,4,5,6],JOS=[1,2,3,4,5,6,7,8];
 const app=document.getElementById("app"),stepsEl=document.getElementById("steps"),whoEl=document.getElementById("who");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o??null));
-const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false};
-const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog","reply"],TVIEWS=["join","lock","board","teacher"];
+const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false,notes:{},ans:{},news:{},locks:{}};
+const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog"],MAPS=["notes","ans","news","locks"],TVIEWS=["join","lock","board","teacher"];
 let S=Object.assign({view:"join",me:null,gid:null,slide:0,members:{},bban:1},clone(DEF));
-let LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unC=null,armCard=null,armClr=0;const PWH="f3987541";
+let LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unI=null,unC=null,armCard=null,EDIT=null,IMGS={},RNOTES="";const PWH="f3987541";
 function hh(t){let h=0x811c9dc5;for(const ch of t+"#2036"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
-const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
+const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}for(const k of MAPS)if(!S[k]||typeof S[k]!=="object")S[k]={};if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
 const cardOf=D=>CARDS.find(c=>c.id===D.card);
 const card=()=>cardOf(S);
 const optName=(c,k)=>(c.opts.find(o=>o[0]===k)||["",""])[1];
@@ -218,6 +235,7 @@ const pool=(c,k)=>c.bank[c.bankMap?c.bankMap[k]:k]||[];
 const poolKey=(c,k)=>c.bankMap?c.bankMap[k]:k;
 const gid=m=>`b${m.ban}-j${m.jo}`;
 const names=D=>Object.keys(D.members||{});
+const myName=()=>S.me?S.me.name:"";
 function teamName(D){const b=D.ban??(S.me&&S.me.ban),j=D.jo??(S.me&&S.me.jo),n=names(D).join(", ");return `${b}반 ${j}조${n?` (${n})`:""}`}
 
 /* ----- 저장소: 연습 모드(이 기기) / Firebase(모든 학생) ----- */
@@ -242,20 +260,51 @@ const modeNote=()=>DB.mode==="local"?`<p class="note mode">연습 모드: 아직
 function put(o,rep){if(!S.me)return;const me={[S.me.name]:Date.now()};
   const p=Object.assign({},o,{ban:S.me.ban,jo:S.me.jo,updatedAt:Date.now(),updatedBy:S.me.name,members:rep?Object.assign({},S.members,me):me});
   Promise.resolve().then(()=>DB.patch(gid(S.me),p,rep)).catch(()=>flash("저장하지 못했어요. 인터넷 연결을 확인하세요."))}
+function putImg(o,rep){if(!S.me)return;Promise.resolve().then(()=>DB.patch(gid(S.me)+"-img",o,rep)).catch(()=>flash("사진을 저장하지 못했어요. 사진이 너무 크거나 인터넷이 느려요."))}
 const pend={},tm={};
-function putText(k){pend[k]=1;clearTimeout(tm[k]);tm[k]=setTimeout(()=>{delete pend[k];put({[k]:S[k]})},500)}
-function joinGroup(){if(unG)unG();const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g}
-  LOADED=false;JUST=true;unG=DB.watchGroup(g,applyRemote);put({})}
-function applyRemote(d,cached){if(cached&&!LOADED)return;let big=false;const first=!LOADED;LOADED=true;const fid=document.activeElement&&document.activeElement.id;
-  for(const k of SHARED){const v=k in d?d[k]:DEF[k];if(TEXT.includes(k)&&(pend[k]||fid===k))continue;
-    if(JSON.stringify(S[k])===JSON.stringify(v))continue;S[k]=clone(v);
-    if(TEXT.includes(k)){const el=document.getElementById(k);if(el)el.value=v}else big=true}
-  S.members=d.members||{};
-  if(first&&JUST){JUST=false;if(S.card&&!TVIEWS.includes(S.view)){S.view=S.log.length?"counter":"write";big=true;flash("우리 조 기록을 불러왔어요. 이어서 쓰면 돼요.")}else big=true}
+function putText(id,fn){pend[id]=1;clearTimeout(tm[id]);tm[id]=setTimeout(()=>{delete pend[id];fn()},500)}
+/* ----- 칸 잠금: 한 칸은 한 명씩 ----- */
+const LOCKMS=20000,myLocks={};
+function lockedByOther(k){if(!k)return false;const l=(S.locks||{})[k];return !!(l&&l.by&&l.by!==myName()&&Date.now()-(l.t||0)<LOCKMS)}
+function claim(k,force){if(!k||!S.me)return;const now=Date.now();if(!force&&myLocks[k]&&now-myLocks[k]<8000)return;myLocks[k]=now;S.locks[k]={by:myName(),t:now};put({locks:{[k]:{by:myName(),t:now}}})}
+function release(k){if(!myLocks[k])return;const a=document.activeElement;if(a&&a.dataset&&a.dataset.lock===k)return;if(EDIT&&k==="news-"+EDIT)return;delete myLocks[k];S.locks[k]={by:"",t:0};put({locks:{[k]:{by:"",t:0}}})}
+function applyLocks(){app.querySelectorAll("[data-lock]").forEach(el=>{const o=lockedByOther(el.dataset.lock);el.readOnly=o;el.classList.toggle("locked",o)});
+  app.querySelectorAll("[data-lockfor]").forEach(sp=>{const k=sp.dataset.lockfor;sp.textContent=lockedByOther(k)?`🔒 ${S.locks[k].by} 작성 중`:""})}
+setInterval(()=>{applyLocks();if(EDIT)claim("news-"+EDIT,true)},7000);
+function joinGroup(){if(unG)unG();if(unI)unI();const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g;IMGS={}}
+  LOADED=false;JUST=true;unG=DB.watchGroup(g,applyRemote);unI=DB.watchGroup(g+"-img",d=>{const n=d||{};if(same(IMGS,n))return;IMGS=n;if(S.view==="news"&&!EDIT)render()});put({})}
+/* ----- 학생별 칸 ----- */
+function noteNames(){const me=myName(),set=new Set([...names(S),...Object.keys(S.notes||{})]);set.delete(me);return [me,...[...set].sort()].filter(Boolean)}
+function updNotesDom(){app.querySelectorAll("[data-note]").forEach(el=>{const t=(S.notes||{})[el.dataset.note]||"";el.textContent=t||"(아직 안 썼어요)";el.classList.toggle("empty",!t)})}
+/* ----- 반론: 카드별 답 ----- */
+function basePk(D){const c=cardOf(D);return c?poolKey(c,D.first||D.stance):""}
+function cardText(key){const c=card();if(!c)return "";return pool(c,S.first||S.stance)[+key.split("-").pop()]||""}
+function legacyAns(D,text){const c=cardOf(D),l=(D.log||[]).find(x=>x.counter===text);if(!l)return null;
+  return {choice:l.changed?"change":"keep",newStance:l.changed?(c.opts.find(o=>o[1]===l.to)||[null])[0]:null,reply:l.reply||"",by:l.by||"",t:0}}
+function draftFor(D,key){if(!String(D.reply||"").trim())return null;const c=cardOf(D);if(!c)return null;const pk=poolKey(c,D.stance),p=key.split("-");if(p[0]!==pk)return null;
+  const seen=(D.seen||{})[pk]||[],idx=pool(c,D.stance).findIndex((_,j)=>!seen.includes(j));return +p[1]===idx?{choice:D.choice,newStance:D.newStance,reply:D.reply}:null}
+function ansFor(key,text,D=S){return Object.assign({},legacyAns(D,text)||draftFor(D,key)||{},(D.ans||{})[key]||{})}
+function logOf(D){const c=cardOf(D);if(!c)return [];const base=D.first||D.stance,pk=poolKey(c,base),list=pool(c,base),A=D.ans||{},covered=new Set(),fromAns=[];
+  list.forEach((t,i)=>{const a=A[pk+"-"+i];if(!a)return;covered.add(t);if(String(a.reply||"").trim())fromAns.push({counter:t,changed:a.choice==="change"&&!!a.newStance,to:a.choice==="change"&&a.newStance?optName(c,a.newStance):"",toKey:a.choice==="change"?a.newStance:null,reply:a.reply,by:a.by,t:a.t||0})});
+  const old=(D.log||[]).filter(l=>!covered.has(l.counter)).map(l=>Object.assign({toKey:l.changed?(c.opts.find(o=>o[1]===l.to)||[null])[0]:null},l));
+  fromAns.sort((a,b)=>a.t-b.t);return old.concat(fromAns)}
+function recomputeStance(){const base=S.first||S.stance;let fin=base;logOf(S).forEach(l=>{if(l.changed&&l.toKey)fin=l.toKey});if(fin&&fin!==S.stance){S.stance=fin;put({stance:fin})}}
+function applyRemote(d,cached){if(cached&&!LOADED)return;const first=!LOADED;LOADED=true;let big=false;
+  const fid=(document.activeElement&&document.activeElement.id)||"";const busy=id=>!!pend[id]||(fid===id&&!lockedByOther(id));
+  for(const k of SHARED){if(MAPS.includes(k))continue;const v=k in d?d[k]:DEF[k];if(TEXT.includes(k)&&busy(k))continue;
+    if(same(S[k],v))continue;S[k]=clone(v);if(TEXT.includes(k)){const el=document.getElementById(k);if(el)el.value=v??""}else big=true}
+  const me=myName(),nn=clone(d.notes||{});if(me&&busy("mynote"))nn[me]=(S.notes||{})[me]??"";
+  if(!same(S.notes,nn)){S.notes=nn;updNotesDom()}
+  const na=clone(d.ans||{});for(const key in (S.ans||{}))if(busy("rp-"+key))na[key]=Object.assign({},na[key]||{},{reply:S.ans[key].reply});
+  if(!same(S.ans,na)){const old=S.ans||{};const st=Object.keys(na).some(k=>{const a=na[k]||{},b=old[k]||{};return a.choice!==b.choice||a.newStance!==b.newStance})||Object.keys(old).some(k=>!(k in na));
+    S.ans=na;if(st)big=true;else for(const k in na){const el=document.getElementById("rp-"+k);if(el&&!busy("rp-"+k))el.value=na[k].reply||""}}
+  const nw=clone(d.news||{});if(!same(S.news,nw)){S.news=nw;if(S.view==="news"&&!EDIT)big=true}
+  S.locks=clone(d.locks||{});S.members=d.members||{};
+  if(S.view==="write"&&noteNames().join("|")!==RNOTES)big=true;
+  if(first&&JUST){JUST=false;if(S.card&&!TVIEWS.includes(S.view)){S.view=logOf(S).length?"counter":"write";flash("우리 조 기록을 불러왔어요. 이어서 쓰면 돼요.")}big=true}
   save();
-  if(big&&!TVIEWS.includes(S.view))render();else{showWho();check()}}
+  if(big&&!TVIEWS.includes(S.view))render();else{showWho();check();applyLocks()}}
 function watchBoard(){if(unC)unC();BOARD=[];unC=DB.watchClass(S.bban,docs=>{BOARD=docs;if(S.view==="board")render()})}
-
 const STEPS=[["home","카드 고르기"],["write","1단계 전망 작성"],["counter","2단계 반론 은행"],["result","결과 정리"],["news","카드뉴스"]];
 const AIGUIDE=`<div class="aibox"><h3>AI를 활용할 때 꼭 지켜요</h3><ol>
 <li><b>생각은 우리 조가:</b> 입장, 근거, 재반론은 AI 답을 베끼지 말고 우리 말로 써요.</li>
@@ -268,7 +317,7 @@ const AIGUIDE=`<div class="aibox"><h3>AI를 활용할 때 꼭 지켜요</h3><ol>
 function canGo(v){if(TVIEWS.includes(v))return true;if(!S.me)return "먼저 반, 조, 이름을 입력하고 입장해 주세요.";if(v==="home")return true;
   if(!S.card)return "먼저 카드를 골라 주세요.";if(v==="write")return true;
   if(!(S.stance&&S.reason.trim().length>=10))return "1단계에서 입장을 고르고 근거를 10자 이상 써 주세요.";if(v==="counter")return true;
-  if(!S.log.length)return "2단계에서 반론 카드를 하나 이상 다뤄 주세요.";return true}
+  if(!logOf(S).length)return "2단계에서 반론 카드에 재반론을 하나 이상 써 주세요.";return true}
 let flashT;function flash(m){const f=document.getElementById("flash");f.textContent=m;clearTimeout(flashT);flashT=setTimeout(()=>{f.textContent=""},4000)}
 function goTo(v){const ok=canGo(v);if(ok!==true){flash(ok);return}
   if(v==="counter"&&!S.first){S.first=S.stance;put({first:S.first})}
@@ -279,16 +328,15 @@ function setSteps(){stepsEl.innerHTML=STEPS.map(([v,t])=>`<button data-go="${v}"
 function showWho(){if(!S.me||TVIEWS.includes(S.view)&&S.view!=="join"){whoEl.innerHTML="";return}
   const others=names(S).filter(n=>n!==S.me.name);
   whoEl.innerHTML=`<b>${S.me.ban}반 ${S.me.jo}조 · ${esc(S.me.name)}</b>${others.length?`<span>함께하는 친구: ${others.map(esc).join(", ")}</span>`:""}<button data-me="1">바꾸기</button>`}
-function go(v){S.view=v;if(v!=="board"&&unC){unC();unC=null}save();render();window.scrollTo({top:0,behavior:"smooth"})}
-function curCounter(){const c=card(),pk=poolKey(c,S.stance),seen=S.seen[pk]||[],list=pool(c,S.stance);
-  const i=list.findIndex((_,j)=>!seen.includes(j));return i<0?null:{pk,i,text:list[i]}}
+function go(v){if(EDIT&&v!=="news"){release("news-"+EDIT);EDIT=null}S.view=v;if(v!=="board"&&unC){unC();unC=null}save();render();window.scrollTo({top:0,behavior:"smooth"})}
 function cardBlock(c){return `<div class="card"><div class="head"><b>${c.id}번 카드 · ${esc(c.area)}</b><h2>${esc(c.title)}</h2></div><div class="body">
   <ul>${c.facts.map(f=>`<li><a class="fact" href="${f[1]}" target="_blank" rel="noopener">${esc(f[0])}</a></li>`).join("")}</ul><p class="note" style="margin:6px 0 0">문장을 누르면 근거 기사가 새 창으로 열려요.</p><p class="q">Q. ${esc(c.q)}</p>
   <div class="links">${c.links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">기사: ${esc(l[0])}</a>`).join("")}</div></div></div>`}
 const tfmt=t=>{if(!t)return "-";const d=new Date(t),n=new Date(),hm=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;return d.toDateString()===n.toDateString()?hm:`${d.getMonth()+1}/${d.getDate()} ${hm}`};
 const cut=(t,n)=>(t=String(t||""),t.length>n?t.slice(0,n-1)+"…":t);
-function stage(d){const n=(d.log||[]).length;if(!d.card)return ["카드 고르는 중","b0"];if(!(d.stance&&String(d.reason||"").trim().length>=10))return ["1단계 작성 중","b1"];
+function stage(d){const n=logOf(d).length;if(!d.card)return ["카드 고르는 중","b0"];if(!(d.stance&&String(d.reason||"").trim().length>=10))return ["1단계 작성 중","b1"];
   if(!d.done)return [`2단계 · 반론 ${n}개`,"b2"];return [`완료 · 반론 ${n}개`,"b3"]}
+const lk=k=>`<span class="lk" data-lockfor="${k}"></span>`;
 const views={
 join(){const m=S.me||{};return `<h2>입장하기</h2><p class="hint">반과 조를 고르고 이름을 쓰세요. 같은 반, 같은 조 친구들과 기록이 실시간으로 함께 저장돼요.</p>
   <form id="joinform" autocomplete="off"><div class="g3">
@@ -304,33 +352,38 @@ home(){return `${LOADED?"":`<p class="log"><b>우리 조 기록을 불러오는 
   <div style="margin-top:22px">${AIGUIDE}</div>
   ${S.card?nav(null,["write","1단계 전망 작성"]):""}
   <p class="foot"><button data-act="teacher">교사용 화면</button></p>`},
-write(){const c=card();return `${cardBlock(c)}
+write(){const c=card(),nm=noteNames(),me=myName();RNOTES=nm.join("|");return `${cardBlock(c)}
   <p class="hint" style="margin-top:16px">우리 조: <b>${esc(teamName(S))}</b> · 조원이 쓴 내용이 실시간으로 함께 보여요.</p>
-  <h3>우리 조의 입장 <span style="color:var(--coral)">*</span></h3><div class="chips">${c.opts.map(o=>`<button class="chip" data-stance="${o[0]}" aria-pressed="${S.stance===o[0]}">${esc(o[1])}</button>`).join("")}</div>
-  <label for="reason">그렇게 생각하는 근거 <i>* 기사 내용을 하나 이상 인용해 보세요</i></label><textarea id="reason">${esc(S.reason)}</textarea>
-  <label for="gain">이 변화로 이익을 보는 사람은?</label><textarea id="gain" style="min-height:64px">${esc(S.gain)}</textarea>
-  <label for="lose">이 변화로 소외되는 사람은?</label><textarea id="lose" style="min-height:64px">${esc(S.lose)}</textarea>
-  <label for="ailog">AI 활용 기록 (AI를 썼다면: 어떤 도구를, 어디에 썼나요?)</label><textarea id="ailog" style="min-height:56px" placeholder="예: 챗GPT로 데이터 센터 전력 사용량을 찾고, 기사 원문으로 확인함">${esc(S.ailog)}</textarea>
+  <h3>① 우리 조 생각 모으기</h3><p class="hint">각자 <b>내 칸</b>에 입장과 근거, 이익·소외에 대한 생각을 써요. 친구 칸은 읽기만 할 수 있어요. 조장은 좋은 내용을 아래 ② 최종 칸으로 옮겨 정리해요.</p>
+  <div class="notes">${nm.map(n=>n===me?`<div class="nbox mine"><label for="mynote">${esc(n)} (나)</label><textarea id="mynote" placeholder="내 생각과 찾은 기사 내용을 써요.">${esc((S.notes||{})[n]||"")}</textarea></div>`
+    :`<div class="nbox"><b>${esc(n)}</b><div class="ntext ${(S.notes||{})[n]?"":"empty"}" data-note="${esc(n)}">${esc((S.notes||{})[n]||"(아직 안 썼어요)")}</div></div>`).join("")}</div>
+  <h3>② 우리 조 최종 정리</h3><p class="hint">한 칸은 한 명씩 쓸 수 있어요. 친구가 쓰는 중인 칸에는 🔒 표시가 떠요.</p>
+  <h3 style="font-size:16px">우리 조의 입장 <span style="color:var(--coral)">*</span></h3><div class="chips">${c.opts.map(o=>`<button class="chip" data-stance="${o[0]}" aria-pressed="${S.stance===o[0]}">${esc(o[1])}</button>`).join("")}</div>
+  <label for="reason">그렇게 생각하는 근거 <i>* 기사 내용을 하나 이상 인용해 보세요</i> ${lk("reason")}</label><textarea id="reason" data-lock="reason">${esc(S.reason)}</textarea>
+  <label for="gain">이 변화로 이익을 보는 사람은? ${lk("gain")}</label><textarea id="gain" data-lock="gain" style="min-height:64px">${esc(S.gain)}</textarea>
+  <label for="lose">이 변화로 소외되는 사람은? ${lk("lose")}</label><textarea id="lose" data-lock="lose" style="min-height:64px">${esc(S.lose)}</textarea>
+  <label for="ailog">AI 활용 기록 (AI를 썼다면: 어떤 도구를, 어디에 썼나요?) ${lk("ailog")}</label><textarea id="ailog" data-lock="ailog" style="min-height:56px" placeholder="예: 챗GPT로 데이터 센터 전력 사용량을 찾고, 기사 원문으로 확인함">${esc(S.ailog)}</textarea>
   <p class="note" id="need"></p>
   ${nav(["home","카드 고르기"],["counter","2단계 반론 은행"],"toCounter")}`},
-counter(){const c=card(),cur=curCounter(),total=pool(c,S.stance).length,done=(S.seen[poolKey(c,S.stance)]||[]).length;
-  return `<h2>2단계 반론 은행</h2><p class="hint">지금 우리 조의 입장: <span class="stance">${esc(optName(c,S.stance))}</span></p>
-  ${cur?`<div class="counter"><div class="tag">반론 카드 ${done+1} / ${total}</div><p>${esc(cur.text)}</p></div>
-  <div class="deck">${Array.from({length:total},(_,i)=>`<i class="${i<done?"done":""}"></i>`).join("")}</div>
-  <h3>이 반론을 듣고 우리 조는?</h3><div class="chips"><button class="chip" data-choice="keep" aria-pressed="${S.choice==="keep"}">그래도 입장 유지</button><button class="chip" data-choice="change" aria-pressed="${S.choice==="change"}">입장 수정</button></div>
-  ${S.choice==="change"?`<label>바꿀 입장</label><div class="chips">${c.opts.filter(o=>o[0]!==S.stance).map(o=>`<button class="chip" data-new="${o[0]}" aria-pressed="${S.newStance===o[0]}">${esc(o[1])}</button>`).join("")}</div>`:""}
-  <label for="reply">${S.choice==="change"?"입장을 바꾼 이유":"우리의 재반론"} <i>*</i></label><textarea id="reply" placeholder="이런 반론도 있지만, 우리는 ~라고 생각해요. 왜냐하면 ~">${esc(S.reply)}</textarea>
-  <div class="row"><button class="btn coral" data-act="saveCounter">저장하고 다음 반론</button></div><p class="note" id="need"></p>`
-  :`<p class="log"><b>이 입장의 반론 카드를 모두 다뤘어요.</b>결과를 정리해 발표를 준비하세요.</p>`}
-  ${S.log.length?`<h3>지금까지 다룬 반론 ${S.log.length}개</h3>${S.log.map(l=>`<div class="log"><b>반론: ${esc(l.counter)}</b>${l.changed?`입장 수정 → ${esc(l.to)}<br>`:""}${esc(l.reply)}${l.by?`<br><small>작성: ${esc(l.by)}</small>`:""}</div>`).join("")}`:""}
-  ${nav(["write","1단계 전망 작성"],S.log.length?["result","결과 정리"]:null)}`},
+counter(){const c=card(),base=S.first||S.stance,pk=poolKey(c,base),list=pool(c,base);
+  const others=(S.log||[]).filter(l=>!list.includes(l.counter));
+  return `<h2>2단계 반론 은행</h2><p class="hint">처음 입장: <span class="stance">${esc(optName(c,base))}</span>${S.stance&&S.stance!==base?` → 지금 입장: <span class="stance">${esc(optName(c,S.stance))}</span>`:""}</p>
+  <p class="hint">반론 카드 ${list.length}장이 한 화면에 모두 있어요. 조원끼리 나눠서 쓰고, 순서와 상관없이 언제든 다시 고칠 수 있어요. 쓰는 대로 자동 저장돼요.</p>
+  ${list.map((t,i)=>{const key=pk+"-"+i,a=ansFor(key,t);return `<div class="counter"><div class="tag">반론 카드 ${i+1} / ${list.length}${String(a.reply||"").trim()?" · 답함":""}</div><p>${esc(t)}</p></div>
+  <div class="cbox"><div class="chips"><button class="chip" data-ck="${key}" data-cv="keep" aria-pressed="${a.choice==="keep"}">그래도 입장 유지</button><button class="chip" data-ck="${key}" data-cv="change" aria-pressed="${a.choice==="change"}">입장 수정</button></div>
+  ${a.choice==="change"?`<div class="chips" style="margin-top:8px">${c.opts.filter(o=>o[0]!==base).map(o=>`<button class="chip" data-nk="${key}" data-nv="${o[0]}" aria-pressed="${a.newStance===o[0]}">${esc(o[1])}(으)로 바꾸기</button>`).join("")}</div>`:""}
+  <label for="rp-${key}">${a.choice==="change"?"입장을 바꾼 이유":"우리의 재반론"} ${lk("rp-"+key)}</label><textarea id="rp-${key}" data-lock="rp-${key}" placeholder="이런 반론도 있지만, 우리는 ~라고 생각해요. 왜냐하면 ~">${esc(a.reply||"")}</textarea>
+  ${a.by?`<p class="note" style="margin-top:6px">마지막 작성: ${esc(a.by)}</p>`:""}</div>`}).join("")}
+  ${others.length?`<h3>이전에 다룬 다른 반론</h3>${others.map(l=>`<div class="log"><b>반론: ${esc(l.counter)}</b>${l.changed?`입장 수정 → ${esc(l.to)}<br>`:""}${esc(l.reply)}${l.by?`<br><small>작성: ${esc(l.by)}</small>`:""}</div>`).join("")}`:""}
+  <p class="note" id="need"></p>
+  ${nav(["write","1단계 전망 작성"],["result","결과 정리"],"toResult")}`},
 result(){const t=summary(S);return `<h2>결과 정리</h2><p class="hint">${DB.mode==="fire"?"결과는 자동으로 저장돼 선생님 현황판에 바로 보여요. 따로 제출하지 않아도 돼요.":"연습 모드라 결과가 이 기기에만 저장돼요."} 발표 대본 초안도 함께 들어 있어요.</p>
-  <pre id="sum">${esc(t)}</pre><div class="row"><button class="btn" data-go="news">카드뉴스 만들기</button><button class="btn ghost" data-act="copy">전체 복사</button><button class="btn ghost" data-go="counter">반론 더 보기</button></div><p class="toast" id="toast" role="status"></p>
+  <pre id="sum">${esc(t)}</pre><div class="row"><button class="btn" data-go="news">카드뉴스 만들기</button><button class="btn ghost" data-act="copy">전체 복사</button><button class="btn ghost" data-go="counter">반론 고치기</button></div><p class="toast" id="toast" role="status"></p>
   ${nav(["counter","2단계 반론 은행"],["news","카드뉴스"])}`},
-news(){const sl=slides(),i=Math.min(S.slide||0,sl.length-1);return `<h2>카드뉴스</h2><p class="hint">결과 정리 내용으로 자동으로 만든 카드뉴스예요. 전체 화면으로 띄워 발표하거나, 화면을 캡처해 저장하세요. 키보드 ← → 로도 넘길 수 있어요.</p>
-  <div class="deckwrap" id="deckwrap"><div class="slide s${i%5}">${sl[i]}</div>
-  <div class="ctrl"><button class="btn ghost" data-sl="-1" ${i===0?"disabled":""}>‹ 이전 카드</button><span>${i+1} / ${sl.length}</span><button class="btn ghost" data-sl="1" ${i===sl.length-1?"disabled":""}>다음 카드 ›</button></div></div>
-  <div class="row" style="justify-content:center"><button class="btn" data-act="full">전체 화면으로 발표</button></div>
+news(){const ids=slideIds(),i=Math.min(S.slide||0,ids.length-1),sid=ids[i],lo=lockedByOther("news-"+sid);return `<h2>카드뉴스</h2><p class="hint">처음에는 각 칸의 첫 문장으로 자동으로 만들어져요. ‘이 카드 고치기’로 제목과 내용을 짧게 다듬고 사진도 넣을 수 있어요. 고친 내용은 조원 모두에게 함께 보여요.</p>
+  <div class="deckwrap" id="deckwrap"><div class="slide s${i%5} ${IMGS[sid]?"has-img":""}">${slideHTML(sid,i)}</div>
+  <div class="ctrl"><button class="btn ghost" data-sl="-1" ${i===0?"disabled":""}>‹ 이전 카드</button><span>${i+1} / ${ids.length}</span><button class="btn ghost" data-sl="1" ${i===ids.length-1?"disabled":""}>다음 카드 ›</button></div></div>
+  ${EDIT===sid?editorHTML(sid,i):`<div class="row" style="justify-content:center"><button class="btn coral" data-act="edit" ${lo?"disabled":""}>✏️ 이 카드 고치기</button><button class="btn" data-act="full">전체 화면으로 발표</button></div>${lo?`<p class="note" style="text-align:center">🔒 ${esc(S.locks["news-"+sid].by)} 학생이 이 카드를 고치는 중이에요.</p>`:""}`}
   ${nav(["result","결과 정리"],null)}`},
 lock(){return `<h2>교사용 화면</h2><p class="hint">비밀번호를 입력하세요.</p>
   <form id="pwform" class="row" autocomplete="off"><input id="pw" type="password" inputmode="numeric" aria-label="비밀번호" style="max-width:200px"><button class="btn" type="submit">들어가기</button></form>
@@ -340,7 +393,8 @@ board(){const rows=BOARD.filter(d=>d.ban===S.bban).sort((a,b)=>a.jo-b.jo);
   ${modeNote()}<p class="hint">${S.bban}반 · ${rows.length}개 조 입장 · 학생이 입력하면 이 화면도 바로 바뀌어요.</p>
   ${rows.length?`<div class="tbl"><table><thead><tr><th>조</th><th>조원</th><th>카드</th><th>진행</th><th>입장</th><th>근거</th><th>마지막 수정</th></tr></thead><tbody>${rows.map(d=>{const c=cardOf(d),[sl,sc]=stage(d);
     return `<tr><td><b>${d.jo}조</b></td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>
-  <h3>조별 전체 기록</h3>${rows.map(d=>cardOf(d)?`<details data-k="${d.id}"><summary>${d.jo}조 · ${esc(cardOf(d).title)}</summary><pre>${esc(summary(d))}</pre></details>`:"").join("")}`
+  <h3>조별 전체 기록</h3>${rows.map(d=>cardOf(d)?`<details data-k="${d.id}"><summary>${d.jo}조 · ${esc(cardOf(d).title)}</summary><pre>${esc(summary(d))}</pre></details>`:"").join("")}
+  <div class="row"><button class="btn ghost" data-act="dl">${S.bban}반 기록 내려받기 (텍스트 파일)</button></div>`
   :`<p class="log"><b>아직 입장한 조가 없어요.</b>학생이 반·조·이름을 넣고 입장하면 여기에 나타나요.</p>`}
   ${nav([S.me?"home":"join","학생 화면"],null)}`},
 teacher(){return `<h2>반론 은행 전체 보기 (교사용)</h2><p class="hint">카드별·입장별로 학생에게 제시되는 반론입니다. 수업 전에 검토해 보세요.</p>
@@ -348,32 +402,58 @@ teacher(){return `<h2>반론 은행 전체 보기 (교사용)</h2><p class="hint
   ${nav(["board","현황판"],null)}`}
 };
 const sz=t=>t.length>150?"t-s":t.length>80?"t-m":"";
-function slides(){const c=card(),fin=optName(c,S.stance),last=S.log[S.log.length-1],e=esc;const L=[];
-  L.push(`<small>2036 미래 전망 리포트 · ${c.id}번 카드</small><h3 class="big">${e(c.title)}</h3><p>Q. ${e(c.q)}</p><p class="by">${e(teamName(S))}</p>`);
-  L.push(`<small>알고 있나요?</small><ul>${c.facts.slice(0,3).map(f=>`<li>${e(f[0])}</li>`).join("")}</ul>`);
-  L.push(`<small>우리 조의 전망</small><h3 class="big">${e(fin)}</h3><p class="${sz(S.reason)}">${e(cut(S.reason,230))}</p>`);
-  if(last)L.push(`<small>반론에 답하다</small><p class="cq ${sz(last.counter)}">“${e(cut(last.counter,140))}”</p><p class="${sz(last.reply)}">→ ${e(cut(last.reply,200))}</p>`);
-  L.push(`<small>누가 웃고, 누가 소외될까?</small><p class="${sz(S.gain+S.lose)}"><b>이익:</b> ${e(cut(S.gain||"-",110))}</p><p class="${sz(S.gain+S.lose)}"><b>소외:</b> ${e(cut(S.lose||"-",110))}</p><p class="ask">여러분의 생각은? ${e(c.q)}</p>`);
-  return L}
-function summary(D){const c=cardOf(D);if(!c)return "";const log=D.log||[],fin=optName(c,D.stance),fst=optName(c,D.first||D.stance);
+function firstS(t){t=String(t||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();if(!t)return "";const m=t.match(/^.*?[.!?。](?=\s|$)/);let s=m?m[0]:t;if(s.length>110)s=s.slice(0,108)+"…";return s}
+function slideIds(){return ["cover","facts","stance",...(logOf(S).length?["counter"]:[]),"people"]}
+function slideAuto(sid){const c=card(),L=logOf(S),last=L[L.length-1];
+  switch(sid){case "cover":return {label:`2036 미래 전망 · ${c.id}번 카드`,title:c.title,body:`Q. ${c.q}\n${teamName(S)}`};
+    case "facts":return {label:"알고 있나요?",title:"",body:c.facts.slice(0,3).map(f=>"• "+f[0]).join("\n")};
+    case "stance":return {label:"우리 조의 전망",title:optName(c,S.stance),body:firstS(S.reason)};
+    case "counter":return {label:"반론에 답하다",title:last?`“${firstS(last.counter)}”`:"",body:last?"→ "+firstS(last.reply):""};
+    default:return {label:"누가 웃고, 누가 소외될까?",title:"",body:`이익: ${firstS(S.gain)||"-"}\n소외: ${firstS(S.lose)||"-"}\n\n여러분의 생각은? ${c.q}`}}}
+function slideData(sid){const a=slideAuto(sid),n=(S.news||{})[sid];return n?{label:a.label,title:n.title??"",body:n.body??""}:a}
+function slideHTML(sid){const d=slideData(sid),img=IMGS[sid];
+  return `${img?`<div class="simg"><img src="${img}" alt="카드뉴스 사진"></div>`:""}<small>${esc(d.label)}</small>${d.title?`<h3 class="big ${d.title.length>16?"bm":""}">${esc(d.title)}</h3>`:""}${String(d.body||"").split("\n").map(p=>p.trim()?`<p class="${sz(d.body)}">${esc(p)}</p>`:"").join("")}`}
+function editorHTML(sid,i){const d=slideData(sid),img=IMGS[sid];return `<div class="editor"><h3 style="margin-top:0">${i+1}번 카드 고치기</h3>
+  <label for="ed-t">제목 <span class="note">(<span id="ed-tc">${d.title.length}</span>/30자)</span></label><input id="ed-t" maxlength="30" value="${esc(d.title)}">
+  <label for="ed-b">내용 <span class="note">(<span id="ed-bc">${String(d.body).length}</span>/150자 · 짧을수록 잘 보여요)</span></label><textarea id="ed-b" maxlength="150">${esc(d.body)}</textarea>
+  <label for="ed-img">사진 (선택)</label><input type="file" id="ed-img" accept="image/*">${img?`<button class="btn ghost" data-act="imgdel" style="margin-top:8px">사진 빼기</button>`:""}
+  <p class="note">직접 찍은 사진이나 출처를 밝힐 수 있는 사진만 올려요. 친구 얼굴은 꼭 동의를 받아요.</p><p class="note" id="ed-msg" role="status"></p>
+  <div class="row"><button class="btn" data-act="edsave">저장</button><button class="btn ghost" data-act="edcancel">취소</button><button class="btn ghost" data-act="edreset">자동 내용으로 되돌리기</button></div></div>`}
+async function shrinkImage(file){const url=URL.createObjectURL(file);try{const im=await new Promise((ok,no)=>{const x=new Image();x.onload=()=>ok(x);x.onerror=no;x.src=url});
+  for(const [mx,q] of [[720,.7],[560,.6],[440,.5]]){const r=Math.min(1,mx/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);
+    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);const out=cv.toDataURL("image/jpeg",q);if(out.length<170000)return out}return null}finally{URL.revokeObjectURL(url)}}
+function summary(D){const c=cardOf(D);if(!c)return "";const log=logOf(D),fin=optName(c,D.stance),fst=optName(c,D.first||D.stance);
   const L=[`[2036 미래 전망 리포트] ${c.id}번 카드 · ${c.title}`,`조: ${teamName(D)}`,`핵심 질문: ${c.q}`,"",`■ 처음 입장: ${fst||"-"}`,`■ 최종 입장: ${fin||"-"}${fst!==fin?" (반론을 듣고 수정함)":""}`,`■ 근거: ${D.reason||"-"}`,`■ 이익을 보는 사람: ${D.gain||"-"}`,`■ 소외되는 사람: ${D.lose||"-"}`,`■ AI 활용 기록: ${D.ailog||"사용하지 않음"}`,"","■ 받은 반론과 우리의 답"];
   log.forEach((l,i)=>{L.push(`${i+1}) 반론: ${l.counter}`);L.push(`   → ${l.changed?`입장 수정(${l.to}): `:"재반론: "}${l.reply}${l.by?` (작성: ${l.by})`:""}`)});
+  const nt=Object.entries(D.notes||{}).filter(([n,t])=>String(t||"").trim());if(nt.length){L.push("","■ 학생별 생각");nt.forEach(([n,t])=>L.push(`- ${n}: ${t}`))}
   const last=log[log.length-1];
   L.push("","■ 발표 대본 초안 (4분)",`① 저희 조가 맡은 카드는 ‘${c.title}’이고, 핵심 질문은 “${c.q}”입니다.`,`② 핵심 사실은 ${c.facts[0][0]}, 그리고 ${c.facts[1][0]}입니다.`,`③ 저희 조의 입장은 ‘${fin}’입니다. 왜냐하면 ${D.reason||""}`,last?`④ “${last.counter}”라는 반론도 있지만, ${last.reply}`:"④ (반론과 재반론)",`⑤ 여러분은 어떻게 생각하나요? ${c.q}`);
   return L.join("\n")}
 function render(){if(!TVIEWS.includes(S.view)&&canGo(S.view)!==true)S.view=!S.me?"join":S.card?"write":"home";
   setSteps();showWho();const fs=document.fullscreenElement;
   if(fs&&fs.id==="deckwrap"&&S.view==="news"){const tmp=document.createElement("div");tmp.innerHTML=views.news();fs.innerHTML=tmp.querySelector("#deckwrap").innerHTML;return}
-  const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:null;let ss=null,se=null;try{ss=a.selectionStart;se=a.selectionEnd}catch(e){}
+  const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:null;let ss=null,se=null,sv=null;try{ss=a.selectionStart;se=a.selectionEnd}catch(e){}
+  if(fid&&fid.startsWith("ed-")&&fid!=="ed-img")sv=a.value;
+  const keepEd=EDIT&&document.getElementById("ed-t")?{t:document.getElementById("ed-t").value,b:document.getElementById("ed-b").value}:null;
   const open=[...app.querySelectorAll("details[open]")].map(x=>x.dataset.k);
   app.innerHTML=views[S.view]();
+  if(keepEd&&document.getElementById("ed-t")){document.getElementById("ed-t").value=keepEd.t;document.getElementById("ed-b").value=keepEd.b}
   open.forEach(k=>{const x=app.querySelector(`details[data-k="${k}"]`);if(x)x.open=true});
   if(fid){const n=document.getElementById(fid);if(n){n.focus({preventScroll:true});try{if(ss!=null)n.setSelectionRange(ss,se)}catch(e){}}}
-  check()}
-function check(){const b=document.getElementById("toCounter"),n=document.getElementById("need");
-  if(S.view==="write"&&b){const ok=S.stance&&S.reason.trim().length>=10;b.disabled=!ok;n.textContent=ok?"":"입장을 고르고 근거를 10자 이상 쓰면 다음 단계로 갈 수 있어요."}
-  if(S.view==="counter"&&n){const ok=S.choice&&(S.choice==="keep"||S.newStance)&&S.reply.trim().length>=10;const sb=app.querySelector('[data-act="saveCounter"]');if(sb)sb.disabled=!ok;n.textContent=ok?"":"유지 또는 수정을 고르고, 재반론이나 이유를 10자 이상 써 주세요."}}
-app.addEventListener("input",e=>{const id=e.target.id;if(TEXT.includes(id)){S[id]=e.target.value;save();putText(id);check()}});
+  check();applyLocks()}
+function check(){const n=document.getElementById("need");
+  const b=document.getElementById("toCounter");if(S.view==="write"&&b){const ok=S.stance&&S.reason.trim().length>=10;b.disabled=!ok;n.textContent=ok?"":"입장을 고르고 근거를 10자 이상 쓰면 다음 단계로 갈 수 있어요."}
+  const r=document.getElementById("toResult");if(S.view==="counter"&&r){const ok=logOf(S).length>0;r.disabled=!ok;n.textContent=ok?"":"반론 카드 중 하나 이상에 재반론을 쓰면 결과 정리로 갈 수 있어요."}}
+app.addEventListener("input",e=>{const el=e.target,id=el.id;if(!id||!S.me)return;
+  if(TEXT.includes(id)){if(lockedByOther(id))return;S[id]=el.value;save();claim(id);putText(id,()=>put({[id]:S[id]}));check();return}
+  if(id==="mynote"){const me=myName();S.notes=S.notes||{};S.notes[me]=el.value;save();putText(id,()=>put({notes:{[me]:S.notes[me]}}));return}
+  if(id.startsWith("rp-")){if(lockedByOther(id))return;const key=id.slice(3);S.ans=S.ans||{};S.ans[key]=Object.assign({},ansFor(key,cardText(key)),{reply:el.value,by:myName(),t:Date.now()});save();claim(id);putText(id,()=>put({ans:{[key]:S.ans[key]}}));check();return}
+  if(id==="ed-t")document.getElementById("ed-tc").textContent=el.value.length;
+  if(id==="ed-b")document.getElementById("ed-bc").textContent=el.value.length});
+app.addEventListener("focusin",e=>{const k=e.target.dataset&&e.target.dataset.lock;if(!k)return;if(lockedByOther(k)){flash(`${S.locks[k].by} 학생이 이 칸을 쓰고 있어요. 다 쓰고 나면 쓸 수 있어요.`);return}claim(k,true)});
+app.addEventListener("focusout",e=>{const k=e.target.dataset&&e.target.dataset.lock;if(k)setTimeout(()=>{if(!pend[k])release(k);else setTimeout(()=>release(k),800)},600)});
+app.addEventListener("change",async e=>{if(e.target.id!=="ed-img"||!EDIT)return;const f=e.target.files&&e.target.files[0];if(!f)return;const msg=document.getElementById("ed-msg");msg.textContent="사진을 줄이는 중이에요…";
+  try{const data=await shrinkImage(f);if(!data){msg.textContent="사진이 너무 커요. 다른 사진을 골라 주세요.";return}IMGS[EDIT]=data;putImg({[EDIT]:data,by:myName(),t:Date.now()});msg.textContent="사진을 넣었어요.";render()}catch(err){msg.textContent="이 파일은 사진으로 읽을 수 없어요."}});
 app.addEventListener("submit",e=>{e.preventDefault();const f=e.target;
   if(f.id==="pwform"){const v=document.getElementById("pw").value.trim();
     if(hh(v)===PWH){UNLOCK=true;watchBoard();go("board")}else{document.getElementById("pwmsg").textContent="비밀번호가 맞지 않아요.";document.getElementById("pw").value=""}}
@@ -384,7 +464,7 @@ const aiP=document.getElementById("aipanel");
 function toggleAI(){aiP.hidden=!aiP.hidden;if(!aiP.hidden){aiP.innerHTML=AIGUIDE+`<div class="row"><button class="btn ghost" data-ai="1">닫기</button></div>`;aiP.scrollIntoView({behavior:"smooth"})}}
 document.querySelector("header").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.ai){toggleAI();return}if(t.dataset.me){go("join");return}if(t.dataset.go)goTo(t.dataset.go)});
 aiP.addEventListener("click",e=>{if(e.target.closest("[data-ai]"))toggleAI()});
-function moveSlide(k){const n=slides().length;S.slide=Math.max(0,Math.min(n-1,(S.slide||0)+k));save();render()}
+function moveSlide(k){if(EDIT){release("news-"+EDIT);EDIT=null}const n=slideIds().length;S.slide=Math.max(0,Math.min(n-1,(S.slide||0)+k));save();render()}
 document.addEventListener("keydown",e=>{if(S.view!=="news"||e.target.closest("textarea,input"))return;if(e.key==="ArrowRight")moveSlide(1);else if(e.key==="ArrowLeft")moveSlide(-1)});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-sl]");if(t&&document.fullscreenElement&&document.fullscreenElement.contains(t))moveSlide(+t.dataset.sl)});
 app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
@@ -392,19 +472,25 @@ app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)
   if(d.sl){if(!document.fullscreenElement)moveSlide(+d.sl);return}
   if(d.bban){S.bban=+d.bban;save();watchBoard();render();return}
   if(d.card){if(!LOADED){flash("우리 조 기록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");return}const id=+d.card;if(S.card===id){go("write");return}
-    if(S.card&&(S.stance||S.reason||S.log.length)&&armCard!==id){armCard=id;flash("카드를 바꾸면 우리 조가 쓴 기록이 모두 지워져요. 바꾸려면 그 카드를 한 번 더 누르세요.");return}
-    armCard=null;const o=Object.assign(clone(DEF),{card:id});Object.assign(S,o);put(o,true);go("write");return}
-  if(d.stance){S.stance=d.stance;const o={stance:d.stance};if(!S.log.length){S.first=d.stance;o.first=d.stance}put(o);save();render();return}
-  if(d.choice){S.choice=d.choice;S.newStance=null;put({choice:S.choice,newStance:null});save();render();return}
-  if(d.new){S.newStance=d.new;put({newStance:d.new});save();render();return}
+    if(S.card&&(S.stance||S.reason||logOf(S).length||Object.keys(S.notes||{}).length)&&armCard!==id){armCard=id;flash("카드를 바꾸면 우리 조가 쓴 기록이 모두 지워져요. 바꾸려면 그 카드를 한 번 더 누르세요.");return}
+    armCard=null;const o=Object.assign(clone(DEF),{card:id});Object.assign(S,o);put(o,true);putImg({},true);IMGS={};go("write");return}
+  if(d.stance){S.stance=d.stance;const o={stance:d.stance};if(!logOf(S).length){S.first=d.stance;o.first=d.stance}put(o);save();render();return}
+  if(d.ck){const key=d.ck,a=Object.assign({},ansFor(key,cardText(key)),{choice:d.cv,by:myName(),t:Date.now()});if(d.cv==="keep")a.newStance=null;
+    S.ans=S.ans||{};S.ans[key]=a;put({ans:{[key]:a}});recomputeStance();save();render();return}
+  if(d.nk){const key=d.nk,a=Object.assign({},ansFor(key,cardText(key)),{choice:"change",newStance:d.nv,by:myName(),t:Date.now()});
+    S.ans=S.ans||{};S.ans[key]=a;put({ans:{[key]:a}});recomputeStance();save();render();return}
   const a=d.act;
-  if(a==="resume")go(S.log.length?"counter":"write");
+  if(a==="resume")go(logOf(S).length?"counter":"write");
   else if(a==="teacher"){if(UNLOCK){watchBoard();go("board")}else go("lock")}
   else if(a==="bank")go("teacher");
-  else if(a==="saveCounter"){const c=card(),cur=curCounter();if(!cur)return;const seen=clone(S.seen);(seen[cur.pk]=seen[cur.pk]||[]).push(cur.i);
-    const log=S.log.concat([{counter:cur.text,changed:S.choice==="change",to:S.choice==="change"?optName(c,S.newStance):"",reply:S.reply.trim(),by:S.me.name}]);
-    const o={seen,log,choice:null,newStance:null,reply:""};if(S.choice==="change")o.stance=S.newStance;
-    clearTimeout(tm.reply);delete pend.reply;Object.assign(S,o);put(o);save();render();window.scrollTo({top:0,behavior:"smooth"})}
+  else if(a==="edit"){const sid=slideIds()[Math.min(S.slide||0,slideIds().length-1)];if(lockedByOther("news-"+sid)){flash("친구가 이 카드를 고치는 중이에요.");return}EDIT=sid;claim("news-"+sid,true);render();const n=document.getElementById("ed-t");if(n)n.focus()}
+  else if(a==="edcancel"){const k="news-"+EDIT;EDIT=null;release(k);render()}
+  else if(a==="edsave"&&EDIT){const sid=EDIT,v={title:document.getElementById("ed-t").value.trim(),body:document.getElementById("ed-b").value.trim(),by:myName(),t:Date.now()};
+    S.news=S.news||{};S.news[sid]=v;put({news:{[sid]:v}});EDIT=null;release("news-"+sid);render();flash("카드를 저장했어요. 조원 화면에도 바로 보여요.")}
+  else if(a==="edreset"&&EDIT){const sid=EDIT;S.news=S.news||{};S.news[sid]=null;put({news:{[sid]:null}});EDIT=null;release("news-"+sid);render()}
+  else if(a==="imgdel"&&EDIT){IMGS[EDIT]=null;putImg({[EDIT]:null});render()}
+  else if(a==="dl"){const rows=BOARD.filter(x=>x.ban===S.bban).sort((x,y)=>x.jo-y.jo);const txt=rows.map(x=>cardOf(x)?summary(x):`${x.jo}조: 카드를 고르지 않음 (${names(x).join(", ")})`).join("\n\n==========\n\n");
+    const bl=new Blob([txt],{type:"text/plain;charset=utf-8"}),u=URL.createObjectURL(bl),an=document.createElement("a"),dt=new Date();an.href=u;an.download=`2036미래전망_${S.bban}반_${dt.getMonth()+1}월${dt.getDate()}일.txt`;document.body.appendChild(an);an.click();an.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
   else if(a==="full"){const w=document.getElementById("deckwrap");try{const p=w.requestFullscreen();if(p&&p.catch)p.catch(()=>flash("이 화면에서는 전체 화면을 쓸 수 없어요. 브라우저 확대 기능을 써 주세요."))}catch(err){flash("이 화면에서는 전체 화면을 쓸 수 없어요.")}}
   else if(a==="copy"){const msg=document.getElementById("toast");try{await navigator.clipboard.writeText(summary(S));msg.textContent="복사했어요!"}catch(err){const r=document.createRange();r.selectNodeContents(document.getElementById("sum"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);msg.textContent="글을 선택해 두었어요. 복사 메뉴를 눌러 주세요."}}
 });
