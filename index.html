@@ -223,7 +223,7 @@ const clone=o=>JSON.parse(JSON.stringify(o??null));
 const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false,notes:{},ans:{},news:{},locks:{}};
 const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog"],MAPS=["notes","ans","news","locks"],TVIEWS=["join","lock","board","teacher"];
 let S=Object.assign({view:"join",me:null,gid:null,slide:0,members:{},bban:1},clone(DEF));
-let LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unI=null,unC=null,armCard=null,EDIT=null,IMGS={},RNOTES="";const PWH="f3987541";
+let SWMSG="",GROUP=[],GLOADED=false,unGrp=null,LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unI=null,unC=null,armCard=null,EDIT=null,IMGS={},RNOTES="";const PWH="f3987541";
 function hh(t){let h=0x811c9dc5;for(const ch of t+"#2036"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}for(const k of MAPS)if(!S[k]||typeof S[k]!=="object")S[k]={};if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -258,9 +258,9 @@ let DB=LocalDB;
 const modeNote=()=>DB.mode==="local"?`<p class="note mode">연습 모드: 아직 실시간 저장소(Firebase)가 연결되지 않아 기록이 이 기기에만 저장돼요. 같은 기기의 다른 탭끼리는 실시간으로 공유돼요.</p>`:"";
 
 function put(o,rep){if(!S.me)return;const me={[S.me.name]:Date.now()};
-  const p=Object.assign({},o,{ban:S.me.ban,jo:S.me.jo,updatedAt:Date.now(),updatedBy:S.me.name,members:rep?Object.assign({},S.members,me):me});
-  Promise.resolve().then(()=>DB.patch(gid(S.me),p,rep)).catch(()=>flash("저장하지 못했어요. 인터넷 연결을 확인하세요."))}
-function putImg(o,rep){if(!S.me)return;Promise.resolve().then(()=>DB.patch(gid(S.me)+"-img",o,rep)).catch(()=>flash("사진을 저장하지 못했어요. 사진이 너무 크거나 인터넷이 느려요."))}
+  const p=Object.assign({},o,{ban:S.me.ban,jo:S.me.jo,updatedAt:Date.now(),updatedBy:S.me.name,members:me});
+  Promise.resolve().then(()=>DB.patch(S.vdoc||gid(S.me),p,false)).catch(()=>flash("저장하지 못했어요. 인터넷 연결을 확인하세요."))}
+function putImg(o,rep){if(!S.me)return;Promise.resolve().then(()=>DB.patch((S.vdoc||gid(S.me))+"-img",o,false)).catch(()=>flash("사진을 저장하지 못했어요. 사진이 너무 크거나 인터넷이 느려요."))}
 const pend={},tm={};
 function putText(id,fn){pend[id]=1;clearTimeout(tm[id]);tm[id]=setTimeout(()=>{delete pend[id];fn()},500)}
 /* ----- 칸 잠금: 한 칸은 한 명씩 ----- */
@@ -271,8 +271,12 @@ function release(k){if(!myLocks[k])return;const a=document.activeElement;if(a&&a
 function applyLocks(){app.querySelectorAll("[data-lock]").forEach(el=>{const o=lockedByOther(el.dataset.lock);el.readOnly=o;el.classList.toggle("locked",o)});
   app.querySelectorAll("[data-lockfor]").forEach(sp=>{const k=sp.dataset.lockfor;sp.textContent=lockedByOther(k)?`🔒 ${S.locks[k].by} 작성 중`:""})}
 setInterval(()=>{applyLocks();if(EDIT)claim("news-"+EDIT,true)},7000);
-function joinGroup(){if(unG)unG();if(unI)unI();const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g;IMGS={}}
-  LOADED=false;JUST=true;unG=DB.watchGroup(g,applyRemote);unI=DB.watchGroup(g+"-img",d=>{const n=d||{};if(same(IMGS,n))return;IMGS=n;if(S.view==="news"&&!EDIT)render()});put({})}
+/* 카드별 기록: 조의 첫 카드는 b반-j조 문서, 다른 카드는 b반-j조-c카드 문서에 따로 저장 (아무것도 지우지 않음) */
+function joinGroup(){const g=gid(S.me);if(S.gid!==g){Object.assign(S,clone(DEF));S.members={};S.gid=g;S.vdoc=g;IMGS={}}
+  if(!S.vdoc||!(S.vdoc===g||S.vdoc.startsWith(g+"-c")))S.vdoc=g;
+  if(unGrp)unGrp();GLOADED=false;unGrp=DB.watchClass(S.me.ban,docs=>{GROUP=docs.filter(x=>x.jo===S.me.jo);GLOADED=true;if(S.view==="home")render()});
+  openDoc(S.vdoc);put({})}
+function openDoc(id){if(unG)unG();if(unI)unI();S.vdoc=id;LOADED=false;JUST=true;unG=DB.watchGroup(id,applyRemote);unI=DB.watchGroup(id+"-img",d=>{const n=d||{};if(same(IMGS,n))return;IMGS=n;if(S.view==="news"&&!EDIT)render()})}
 /* ----- 학생별 칸 ----- */
 function noteNames(){const me=myName(),set=new Set([...names(S),...Object.keys(S.notes||{})]);set.delete(me);return [me,...[...set].sort()].filter(Boolean)}
 function updNotesDom(){app.querySelectorAll("[data-note]").forEach(el=>{const t=(S.notes||{})[el.dataset.note]||"";el.textContent=t||"(아직 안 썼어요)";el.classList.toggle("empty",!t)})}
@@ -301,7 +305,7 @@ function applyRemote(d,cached){if(cached&&!LOADED)return;const first=!LOADED;LOA
   const nw=clone(d.news||{});if(!same(S.news,nw)){S.news=nw;if(S.view==="news"&&!EDIT)big=true}
   S.locks=clone(d.locks||{});S.members=d.members||{};
   if(S.view==="write"&&noteNames().join("|")!==RNOTES)big=true;
-  if(first&&JUST){JUST=false;if(S.card&&!TVIEWS.includes(S.view)){S.view=logOf(S).length?"counter":"write";flash("우리 조 기록을 불러왔어요. 이어서 쓰면 돼요.")}big=true}
+  if(first&&JUST){JUST=false;if(S.card&&!TVIEWS.includes(S.view)){S.view=logOf(S).length?"counter":"write";flash(SWMSG||"우리 조 기록을 불러왔어요. 이어서 쓰면 돼요.")}else if(SWMSG)flash(SWMSG);SWMSG="";big=true}
   save();
   if(big&&!TVIEWS.includes(S.view))render();else{showWho();check();applyLocks()}}
 function watchBoard(){if(unC)unC();BOARD=[];unC=DB.watchClass(S.bban,docs=>{BOARD=docs;if(S.view==="board")render()})}
@@ -348,7 +352,8 @@ join(){const m=S.me||{};return `<h2>입장하기</h2><p class="hint">반과 조�
   <p class="foot"><button type="button" data-act="teacher">교사용 화면</button></p>`},
 home(){return `${LOADED?"":`<p class="log"><b>우리 조 기록을 불러오는 중이에요…</b>인터넷 연결이 느리면 몇 초 걸릴 수 있어요.</p>`}<h2>우리 조가 맡은 카드를 고르세요</h2><p class="hint">1단계에서 조의 전망과 근거를 쓰고, 2단계에서 반론 카드에 맞서 재반론을 씁니다. 조원 누구나 고칠 수 있고, 쓰는 대로 자동 저장돼요.</p>
   ${S.card?`<p class="row" style="margin-top:0"><button class="btn ghost" data-act="resume">우리 조 카드 이어서 하기: ${esc(card().title)}</button></p>`:""}
-  <div class="grid">${CARDS.map(c=>`<button class="pick ${S.card===c.id?"mine":""}" data-card="${c.id}"><b>${c.id}번 · ${esc(c.area)}${S.card===c.id?" · 우리 조 카드":""}</b><strong>${esc(c.title)}</strong><em>${esc(c.q)}</em><small>선택지 ${c.opts.length}개</small></button>`).join("")}</div>
+  <p class="hint" style="margin-top:0">다른 카드를 눌러도 기록은 지워지지 않아요. 카드마다 기록이 따로 저장돼요.</p>
+  <div class="grid">${CARDS.map(c=>{const rec=GROUP.some(x=>x.card===c.id);return `<button class="pick ${S.card===c.id?"mine":""}" data-card="${c.id}"><b>${c.id}번 · ${esc(c.area)}${S.card===c.id?" · 지금 보는 카드":rec?" · 우리 조 기록 있음":""}</b><strong>${esc(c.title)}</strong><em>${esc(c.q)}</em><small>선택지 ${c.opts.length}개</small></button>`}).join("")}</div>
   <div style="margin-top:22px">${AIGUIDE}</div>
   ${S.card?nav(null,["write","1단계 전망 작성"]):""}
   <p class="foot"><button data-act="teacher">교사용 화면</button></p>`},
@@ -388,11 +393,11 @@ news(){const ids=slideIds(),i=Math.min(S.slide||0,ids.length-1),sid=ids[i],lo=lo
 lock(){return `<h2>교사용 화면</h2><p class="hint">비밀번호를 입력하세요.</p>
   <form id="pwform" class="row" autocomplete="off"><input id="pw" type="password" inputmode="numeric" aria-label="비밀번호" style="max-width:200px"><button class="btn" type="submit">들어가기</button></form>
   <p class="note" id="pwmsg" role="status"></p>${nav([S.me?"home":"join","학생 화면"],null)}`},
-board(){const rows=BOARD.filter(d=>d.ban===S.bban).sort((a,b)=>a.jo-b.jo);
+board(){const rows=BOARD.filter(d=>d.ban===S.bban).sort((a,b)=>a.jo-b.jo||a.id.length-b.id.length||a.id.localeCompare(b.id));
   return `<h2>교사용 현황판</h2><div class="tabs">${BANS.map(b=>`<button class="tab ${b===S.bban?"on":""}" data-bban="${b}">${b}반</button>`).join("")}<button class="tab" data-act="bank">반론 은행 보기</button></div>
-  ${modeNote()}<p class="hint">${S.bban}반 · ${rows.length}개 조 입장 · 학생이 입력하면 이 화면도 바로 바뀌어요.</p>
+  ${modeNote()}<p class="hint">${S.bban}반 · ${new Set(rows.map(d=>d.jo)).size}개 조 · 기록 ${rows.length}개 · 학생이 입력하면 이 화면도 바로 바뀌어요.</p>
   ${rows.length?`<div class="tbl"><table><thead><tr><th>조</th><th>조원</th><th>카드</th><th>진행</th><th>입장</th><th>근거</th><th>마지막 수정</th></tr></thead><tbody>${rows.map(d=>{const c=cardOf(d),[sl,sc]=stage(d);
-    return `<tr><td><b>${d.jo}조</b></td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>
+    return `<tr><td><b>${d.jo}조</b>${d.id.includes("-c")?`<br><small>추가 카드</small>`:""}</td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>
   <h3>조별 전체 기록</h3>${rows.map(d=>cardOf(d)?`<details data-k="${d.id}"><summary>${d.jo}조 · ${esc(cardOf(d).title)}</summary><pre>${esc(summary(d))}</pre></details>`:"").join("")}
   <div class="row"><button class="btn ghost" data-act="dl">${S.bban}반 기록 내려받기 (텍스트 파일)</button></div>`
   :`<p class="log"><b>아직 입장한 조가 없어요.</b>학생이 반·조·이름을 넣고 입장하면 여기에 나타나요.</p>`}
@@ -471,9 +476,12 @@ app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)
   if(d.go){goTo(d.go);return}
   if(d.sl){if(!document.fullscreenElement)moveSlide(+d.sl);return}
   if(d.bban){S.bban=+d.bban;save();watchBoard();render();return}
-  if(d.card){if(!LOADED){flash("우리 조 기록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");return}const id=+d.card;if(S.card===id){go("write");return}
-    if(S.card&&(S.stance||S.reason||logOf(S).length||Object.keys(S.notes||{}).length)&&armCard!==id){armCard=id;flash("카드를 바꾸면 우리 조가 쓴 기록이 모두 지워져요. 바꾸려면 그 카드를 한 번 더 누르세요.");return}
-    armCard=null;const o=Object.assign(clone(DEF),{card:id});Object.assign(S,o);put(o,true);putImg({},true);IMGS={};go("write");return}
+  if(d.card){if(!LOADED||!GLOADED){flash("우리 조 기록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");return}const id=+d.card;if(S.card===id){go("write");return}
+    const g=gid(S.me),main=GROUP.find(x=>x.id===g),mainCard=S.vdoc===g?S.card:(main&&main.card);
+    let target;if(!mainCard||mainCard===id)target=g;else{const ex=GROUP.find(x=>x.card===id&&x.id!==g);target=ex?ex.id:g+"-c"+id}
+    const has=target===S.vdoc?!!S.card:!!GROUP.find(x=>x.id===target&&x.card);
+    const moved=!!S.card;Object.assign(S,clone(DEF));IMGS={};if(target!==S.vdoc)openDoc(target);
+    S.card=id;if(moved)SWMSG="다른 카드로 옮겼어요. 원래 카드 기록은 지워지지 않고 그대로 남아 있어요.";if(!has)put({card:id});save();go("write");if(SWMSG&&LOADED){flash(SWMSG);SWMSG=""}return}
   if(d.stance){S.stance=d.stance;const o={stance:d.stance};if(!logOf(S).length){S.first=d.stance;o.first=d.stance}put(o);save();render();return}
   if(d.ck){const key=d.ck,a=Object.assign({},ansFor(key,cardText(key)),{choice:d.cv,by:myName(),t:Date.now()});if(d.cv==="keep")a.newStance=null;
     S.ans=S.ans||{};S.ans[key]=a;put({ans:{[key]:a}});recomputeStance();save();render();return}
@@ -489,7 +497,7 @@ app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)
     S.news=S.news||{};S.news[sid]=v;put({news:{[sid]:v}});EDIT=null;release("news-"+sid);render();flash("카드를 저장했어요. 조원 화면에도 바로 보여요.")}
   else if(a==="edreset"&&EDIT){const sid=EDIT;S.news=S.news||{};S.news[sid]=null;put({news:{[sid]:null}});EDIT=null;release("news-"+sid);render()}
   else if(a==="imgdel"&&EDIT){IMGS[EDIT]=null;putImg({[EDIT]:null});render()}
-  else if(a==="dl"){const rows=BOARD.filter(x=>x.ban===S.bban).sort((x,y)=>x.jo-y.jo);const txt=rows.map(x=>cardOf(x)?summary(x):`${x.jo}조: 카드를 고르지 않음 (${names(x).join(", ")})`).join("\n\n==========\n\n");
+  else if(a==="dl"){const rows=BOARD.filter(x=>x.ban===S.bban).sort((x,y)=>x.jo-y.jo||x.id.length-y.id.length);const txt=rows.map(x=>cardOf(x)?summary(x):`${x.jo}조: 카드를 고르지 않음 (${names(x).join(", ")})`).join("\n\n==========\n\n");
     const bl=new Blob([txt],{type:"text/plain;charset=utf-8"}),u=URL.createObjectURL(bl),an=document.createElement("a"),dt=new Date();an.href=u;an.download=`2036미래전망_${S.bban}반_${dt.getMonth()+1}월${dt.getDate()}일.txt`;document.body.appendChild(an);an.click();an.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
   else if(a==="full"){const w=document.getElementById("deckwrap");try{const p=w.requestFullscreen();if(p&&p.catch)p.catch(()=>flash("이 화면에서는 전체 화면을 쓸 수 없어요. 브라우저 확대 기능을 써 주세요."))}catch(err){flash("이 화면에서는 전체 화면을 쓸 수 없어요.")}}
   else if(a==="copy"){const msg=document.getElementById("toast");try{await navigator.clipboard.writeText(summary(S));msg.textContent="복사했어요!"}catch(err){const r=document.createRange();r.selectNodeContents(document.getElementById("sum"));const sel=getSelection();sel.removeAllRanges();sel.addRange(r);msg.textContent="글을 선택해 두었어요. 복사 메뉴를 눌러 주세요."}}
