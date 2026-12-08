@@ -221,9 +221,9 @@ const app=document.getElementById("app"),stepsEl=document.getElementById("steps"
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o??null));
 const DEF={card:null,stance:null,first:null,reason:"",gain:"",lose:"",ailog:"",log:[],seen:{},choice:null,newStance:null,reply:"",done:false,notes:{},ans:{},news:{},locks:{}};
-const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog"],MAPS=["notes","ans","news","locks"],TVIEWS=["join","lock","board","teacher"];
+const SHARED=Object.keys(DEF),TEXT=["reason","gain","lose","ailog"],MAPS=["notes","ans","news","locks"],TVIEWS=["join","lock","board","teacher","bnews"];
 let S=Object.assign({view:"join",me:null,gid:null,slide:0,members:{},bban:1},clone(DEF));
-let SWMSG="",GROUP=[],GLOADED=false,unGrp=null,LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unI=null,unC=null,armCard=null,EDIT=null,IMGS={},RNOTES="";const PWH="f3987541";
+let BIMG={},unBI=null,SWMSG="",GROUP=[],GLOADED=false,unGrp=null,LOADED=false,JUST=false,UNLOCK=false,BOARD=[],unG=null,unI=null,unC=null,armCard=null,EDIT=null,IMGS={},RNOTES="";const PWH="f3987541";
 function hh(t){let h=0x811c9dc5;for(const ch of t+"#2036"){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,"0")}
 const load=()=>{try{const v=JSON.parse(localStorage.getItem(KEY)||"null");if(v)S=Object.assign(S,v)}catch(e){}for(const k of MAPS)if(!S[k]||typeof S[k]!=="object")S[k]={};if(TVIEWS.includes(S.view)&&S.view!=="join")S.view=S.me?"home":"join";if(!S.me)S.view="join"};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -332,7 +332,7 @@ function setSteps(){stepsEl.innerHTML=STEPS.map(([v,t])=>`<button data-go="${v}"
 function showWho(){if(!S.me||TVIEWS.includes(S.view)&&S.view!=="join"){whoEl.innerHTML="";return}
   const others=names(S).filter(n=>n!==S.me.name);
   whoEl.innerHTML=`<b>${S.me.ban}반 ${S.me.jo}조 · ${esc(S.me.name)}</b>${others.length?`<span>함께하는 친구: ${others.map(esc).join(", ")}</span>`:""}<button data-me="1">바꾸기</button>`}
-function go(v){if(EDIT&&v!=="news"){release("news-"+EDIT);EDIT=null}S.view=v;if(v!=="board"&&unC){unC();unC=null}save();render();window.scrollTo({top:0,behavior:"smooth"})}
+function go(v){if(EDIT&&v!=="news"){release("news-"+EDIT);EDIT=null}S.view=v;if(v!=="board"&&v!=="bnews"&&unC){unC();unC=null}if(v!=="bnews"&&unBI){unBI();unBI=null}save();render();window.scrollTo({top:0,behavior:"smooth"})}
 function cardBlock(c){return `<div class="card"><div class="head"><b>${c.id}번 카드 · ${esc(c.area)}</b><h2>${esc(c.title)}</h2></div><div class="body">
   <ul>${c.facts.map(f=>`<li><a class="fact" href="${f[1]}" target="_blank" rel="noopener">${esc(f[0])}</a></li>`).join("")}</ul><p class="note" style="margin:6px 0 0">문장을 누르면 근거 기사가 새 창으로 열려요.</p><p class="q">Q. ${esc(c.q)}</p>
   <div class="links">${c.links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">기사: ${esc(l[0])}</a>`).join("")}</div></div></div>`}
@@ -396,27 +396,38 @@ lock(){return `<h2>교사용 화면</h2><p class="hint">비밀번호를 입력�
 board(){const rows=BOARD.filter(d=>d.ban===S.bban).sort((a,b)=>a.jo-b.jo||a.id.length-b.id.length||a.id.localeCompare(b.id));
   return `<h2>교사용 현황판</h2><div class="tabs">${BANS.map(b=>`<button class="tab ${b===S.bban?"on":""}" data-bban="${b}">${b}반</button>`).join("")}<button class="tab" data-act="bank">반론 은행 보기</button></div>
   ${modeNote()}<p class="hint">${S.bban}반 · ${new Set(rows.map(d=>d.jo)).size}개 조 · 기록 ${rows.length}개 · 학생이 입력하면 이 화면도 바로 바뀌어요.</p>
-  ${rows.length?`<div class="tbl"><table><thead><tr><th>조</th><th>조원</th><th>카드</th><th>진행</th><th>입장</th><th>근거</th><th>마지막 수정</th></tr></thead><tbody>${rows.map(d=>{const c=cardOf(d),[sl,sc]=stage(d);
-    return `<tr><td><b>${d.jo}조</b>${d.id.includes("-c")?`<br><small>추가 카드</small>`:""}</td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>
+  ${rows.length?`<div class="tbl"><table><thead><tr><th>조</th><th>조원</th><th>카드</th><th>진행</th><th>입장</th><th>근거</th><th>마지막 수정</th><th>카드뉴스</th></tr></thead><tbody>${rows.map(d=>{const c=cardOf(d),[sl,sc]=stage(d);
+    return `<tr><td><b>${d.jo}조</b>${d.id.includes("-c")?`<br><small>추가 카드</small>`:""}</td><td>${names(d).map(esc).join(", ")||"-"}</td><td>${c?esc(c.id+". "+c.title):"-"}</td><td><span class="badge ${sc}">${sl}</span></td><td>${c&&d.stance?esc(optName(c,d.stance)):"-"}</td><td>${esc(cut(d.reason,60))||"-"}</td><td>${tfmt(d.updatedAt)}${d.updatedBy?`<br><small>${esc(d.updatedBy)}</small>`:""}</td><td>${c?`<button class="btn ghost" style="min-height:34px;padding:4px 10px;font-size:14px" data-bview="${d.id}">보기</button>`:"-"}</td></tr>`}).join("")}</tbody></table></div>
   <h3>조별 전체 기록</h3>${rows.map(d=>cardOf(d)?`<details data-k="${d.id}"><summary>${d.jo}조 · ${esc(cardOf(d).title)}</summary><pre>${esc(summary(d))}</pre></details>`:"").join("")}
   <div class="row"><button class="btn ghost" data-act="dl">${S.bban}반 기록 내려받기 (텍스트 파일)</button></div>`
   :`<p class="log"><b>아직 입장한 조가 없어요.</b>학생이 반·조·이름을 넣고 입장하면 여기에 나타나요.</p>`}
   ${nav([S.me?"home":"join","학생 화면"],null)}`},
+bnews(){const D=BOARD.find(x=>x.id===S.bdoc);if(!D||!cardOf(D))return `<h2>카드뉴스 보기</h2><p class="log"><b>이 조의 기록을 찾을 수 없어요.</b>현황판에서 다시 골라 주세요.</p>${nav(["board","현황판"],null)}`;
+  const ids=slideIdsOf(D),i=Math.min(S.bslide||0,ids.length-1),sid=ids[i];
+  return `<h2>${D.ban}반 ${D.jo}조 카드뉴스${D.id.includes("-c")?" (추가 카드)":""}</h2><p class="hint">${esc(cardOf(D).title)} · 읽기 전용 화면이에요. 여기서 보는 것은 학생 기록을 바꾸지 않아요. 학생이 고치면 바로 반영돼요.</p>
+  <div class="deckwrap" id="deckwrap"><div class="slide s${i%5} ${BIMG[sid]?"has-img":""}">${slideHTMLOf(D,sid,BIMG)}</div>
+  <div class="ctrl"><button class="btn ghost" data-bsl="-1" ${i===0?"disabled":""}>‹ 이전 카드</button><span>${i+1} / ${ids.length}</span><button class="btn ghost" data-bsl="1" ${i===ids.length-1?"disabled":""}>다음 카드 ›</button></div></div>
+  <div class="row" style="justify-content:center"><button class="btn" data-act="full">전체 화면으로 보기</button></div>
+  ${nav(["board","현황판"],null)}`},
 teacher(){return `<h2>반론 은행 전체 보기 (교사용)</h2><p class="hint">카드별·입장별로 학생에게 제시되는 반론입니다. 수업 전에 검토해 보세요.</p>
   ${CARDS.map(c=>`<details data-k="bank${c.id}"><summary>${c.id}. ${esc(c.title)}</summary>${c.opts.map(o=>`<div class="tlist"><h3>입장: ${esc(o[1])}</h3>${pool(c,o[0]).map((r,i)=>`<p>${i+1}) ${esc(r)}</p>`).join("")}</div>`).join("")}</details>`).join("")}
   ${nav(["board","현황판"],null)}`}
 };
 const sz=t=>t.length>150?"t-s":t.length>80?"t-m":"";
 function firstS(t){t=String(t||"").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();if(!t)return "";const m=t.match(/^.*?[.!?。](?=\s|$)/);let s=m?m[0]:t;if(s.length>110)s=s.slice(0,108)+"…";return s}
-function slideIds(){return ["cover","facts","stance",...(logOf(S).length?["counter"]:[]),"people"]}
-function slideAuto(sid){const c=card(),L=logOf(S),last=L[L.length-1];
+function slideIdsOf(D){return ["cover","facts","stance",...(logOf(D).length?["counter"]:[]),"people"]}
+function slideIds(){return slideIdsOf(S)}
+function slideAuto(sid){return slideAutoOf(S,sid)}
+function slideAutoOf(S,sid){const c=cardOf(S),L=logOf(S),last=L[L.length-1];
   switch(sid){case "cover":return {label:`2036 미래 전망 · ${c.id}번 카드`,title:c.title,body:`Q. ${c.q}\n${teamName(S)}`};
     case "facts":return {label:"알고 있나요?",title:"",body:c.facts.slice(0,3).map(f=>"• "+f[0]).join("\n")};
     case "stance":return {label:"우리 조의 전망",title:optName(c,S.stance),body:firstS(S.reason)};
     case "counter":return {label:"반론에 답하다",title:last?`“${firstS(last.counter)}”`:"",body:last?"→ "+firstS(last.reply):""};
     default:return {label:"누가 웃고, 누가 소외될까?",title:"",body:`이익: ${firstS(S.gain)||"-"}\n소외: ${firstS(S.lose)||"-"}\n\n여러분의 생각은? ${c.q}`}}}
-function slideData(sid){const a=slideAuto(sid),n=(S.news||{})[sid];return n?{label:a.label,title:n.title??"",body:n.body??""}:a}
-function slideHTML(sid){const d=slideData(sid),img=IMGS[sid];
+function slideDataOf(D,sid){const a=slideAutoOf(D,sid),n=(D.news||{})[sid];return n?{label:a.label,title:n.title??"",body:n.body??""}:a}
+function slideData(sid){return slideDataOf(S,sid)}
+function slideHTML(sid){return slideHTMLOf(S,sid,IMGS)}
+function slideHTMLOf(D,sid,imgs){const d=slideDataOf(D,sid),img=(imgs||{})[sid];
   return `${img?`<div class="simg"><img src="${img}" alt="카드뉴스 사진"></div>`:""}<small>${esc(d.label)}</small>${d.title?`<h3 class="big ${d.title.length>16?"bm":""}">${esc(d.title)}</h3>`:""}${String(d.body||"").split("\n").map(p=>p.trim()?`<p class="${sz(d.body)}">${esc(p)}</p>`:"").join("")}`}
 function editorHTML(sid,i){const d=slideData(sid),img=IMGS[sid];return `<div class="editor"><h3 style="margin-top:0">${i+1}번 카드 고치기</h3>
   <label for="ed-t">제목 <span class="note">(<span id="ed-tc">${d.title.length}</span>/30자)</span></label><input id="ed-t" maxlength="30" value="${esc(d.title)}">
@@ -436,7 +447,7 @@ function summary(D){const c=cardOf(D);if(!c)return "";const log=logOf(D),fin=opt
   return L.join("\n")}
 function render(){if(!TVIEWS.includes(S.view)&&canGo(S.view)!==true)S.view=!S.me?"join":S.card?"write":"home";
   setSteps();showWho();const fs=document.fullscreenElement;
-  if(fs&&fs.id==="deckwrap"&&S.view==="news"){const tmp=document.createElement("div");tmp.innerHTML=views.news();fs.innerHTML=tmp.querySelector("#deckwrap").innerHTML;return}
+  if(fs&&fs.id==="deckwrap"&&(S.view==="news"||S.view==="bnews")){const tmp=document.createElement("div");tmp.innerHTML=views[S.view]();fs.innerHTML=tmp.querySelector("#deckwrap").innerHTML;return}
   const a=document.activeElement,fid=a&&a.id&&app.contains(a)?a.id:null;let ss=null,se=null,sv=null;try{ss=a.selectionStart;se=a.selectionEnd}catch(e){}
   if(fid&&fid.startsWith("ed-")&&fid!=="ed-img")sv=a.value;
   const keepEd=EDIT&&document.getElementById("ed-t")?{t:document.getElementById("ed-t").value,b:document.getElementById("ed-b").value}:null;
@@ -469,12 +480,15 @@ const aiP=document.getElementById("aipanel");
 function toggleAI(){aiP.hidden=!aiP.hidden;if(!aiP.hidden){aiP.innerHTML=AIGUIDE+`<div class="row"><button class="btn ghost" data-ai="1">닫기</button></div>`;aiP.scrollIntoView({behavior:"smooth"})}}
 document.querySelector("header").addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.ai){toggleAI();return}if(t.dataset.me){go("join");return}if(t.dataset.go)goTo(t.dataset.go)});
 aiP.addEventListener("click",e=>{if(e.target.closest("[data-ai]"))toggleAI()});
+function moveB(k){const D=BOARD.find(x=>x.id===S.bdoc);if(!D)return;const n=slideIdsOf(D).length;S.bslide=Math.max(0,Math.min(n-1,(S.bslide||0)+k));render()}
 function moveSlide(k){if(EDIT){release("news-"+EDIT);EDIT=null}const n=slideIds().length;S.slide=Math.max(0,Math.min(n-1,(S.slide||0)+k));save();render()}
-document.addEventListener("keydown",e=>{if(S.view!=="news"||e.target.closest("textarea,input"))return;if(e.key==="ArrowRight")moveSlide(1);else if(e.key==="ArrowLeft")moveSlide(-1)});
-document.addEventListener("click",e=>{const t=e.target.closest("[data-sl]");if(t&&document.fullscreenElement&&document.fullscreenElement.contains(t))moveSlide(+t.dataset.sl)});
+document.addEventListener("keydown",e=>{if(S.view==="bnews"&&!e.target.closest("textarea,input")){if(e.key==="ArrowRight")moveB(1);else if(e.key==="ArrowLeft")moveB(-1);return}if(S.view!=="news"||e.target.closest("textarea,input"))return;if(e.key==="ArrowRight")moveSlide(1);else if(e.key==="ArrowLeft")moveSlide(-1)});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-bsl]");if(b&&document.fullscreenElement&&document.fullscreenElement.contains(b)){moveB(+b.dataset.bsl);return}const t=e.target.closest("[data-sl]");if(t&&document.fullscreenElement&&document.fullscreenElement.contains(t))moveSlide(+t.dataset.sl)});
 app.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
   if(d.go){goTo(d.go);return}
   if(d.sl){if(!document.fullscreenElement)moveSlide(+d.sl);return}
+  if(d.bview){S.bdoc=d.bview;S.bslide=0;if(unBI)unBI();BIMG={};unBI=DB.watchGroup(d.bview+"-img",x=>{const n=x||{};if(same(BIMG,n))return;BIMG=n;if(S.view==="bnews")render()});go("bnews");return}
+  if(d.bsl){if(!document.fullscreenElement)moveB(+d.bsl);return}
   if(d.bban){S.bban=+d.bban;save();watchBoard();render();return}
   if(d.card){if(!LOADED||!GLOADED){flash("우리 조 기록을 불러오는 중이에요. 잠시 후 다시 눌러 주세요.");return}const id=+d.card;if(S.card===id){go("write");return}
     const g=gid(S.me),main=GROUP.find(x=>x.id===g),mainCard=S.vdoc===g?S.card:(main&&main.card);
